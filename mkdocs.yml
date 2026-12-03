@@ -1,0 +1,179 @@
+site_name: ASI — Atlas de Suscetibilidade a Inundações
+site_url: https://luciollima.github.io/ASI---Atlas-de-Suscetibilidade-a-Inundacoes/
+site_description: SIGWeb para análise de suscetibilidade a inundações em Cabo de Santo Agostinho, PE — TWI, geoestatística, APIs meteorológicas
+site_author: Lúcio Lima
+repo_url: https://github.com/LuciolLima/ASI---Atlas-de-Suscetibilidade-a-Inundacoes
+repo_name: LuciolLima/ASI---Atlas-de-Suscetibilidade-a-Inundacoes
+edit_uri: edit/main/docs/
+
+copyright: |
+  © 2024 ASI — Atlas de Suscetibilidade a Inundações.
+  Licenciado sob Apache 2.0 + Termos de Uso customizados.
+  Desenvolvido no Brasil · Regido pela lei brasileira · Foro: Comarca de Recife/PE
+
+theme:
+  name: material
+  language: pt
+  palette:
+    - scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Alternar para tema claro
+    - scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Alternar para tema escuro
+  font:
+    text: IBM Plex Sans
+    code: IBM Plex Mono
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - navigation.indexes
+    - search.suggest
+    - search.highlight
+    - content.tabs.link
+    - content.code.annotate
+    - content.code.copy
+    - toc.integrate
+  icon:
+    repo: fontawesome/brands/github
+    admonition:
+      note: material/information-outline
+      abstract: material/book-outline
+      info: material/information
+      tip: material/lightbulb-outline
+      success: material/check-circle-outline
+      question: material/help-circle-outline
+      warning: material/alert-circle-outline
+      failure: material/close-circle-outline
+      danger: material/skull-crossbones
+      bug: material/bug
+      example: material/flask-outline
+      quote: material/format-quote-close
+
+extra_css:
+  - assets/css/custom.css
+
+extra_javascript:
+  - assets/js/custom.js
+
+plugins:
+  - search:
+      lang: pt
+  - mermaid2
+  - git-revision-date-localized:
+      type: date
+      timezone: America/Recife
+      fallback_to_build_date: true
+
+markdown_extensions:
+  - admonition
+  - abbr
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - toc:
+      permalink: true
+      title: Nesta página
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.betterem:
+      smart_enable: all
+  - pymdownx.caret
+  - pymdownx.details
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.keys
+  - pymdownx.mark
+  - pymdownx.smartsymbols
+  - pymdownx.snippets:
+      base_path: docs/snippets
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.tilde
+
+nav:
+  - Início: index.md
+  - Visão Geral:
+      - Objetivos: overview/objectives.md
+      - Modelo TWI: overview/twi-model.md
+      - Arquitetura: overview/architecture.md
+  - Instalação:
+      - Requisitos: installation/requirements.md
+      - Quick Start: installation/quickstart.md
+      - Launcher Windows: installation/launcher.md
+  - Uso:
+      - Interface: usage/interface.md
+      - Mapa Interativo: usage/map.md
+      - Filtros Espaciais: usage/filters.md
+      - Diagnóstico de Ponto: usage/point-diagnostics.md
+      - Dashboards: usage/dashboards.md
+      - Exportação: usage/export.md
+  - APIs Externas:
+      - IBGE SIDRA: apis/ibge-sidra.md
+      - NASA POWER: apis/nasa-power.md
+      - Open-Meteo: apis/open-meteo.md
+  - Metodologia:
+      - Fundamentação Teórica: methodology/theory.md
+      - Pipeline ETL: methodology/etl.md
+      - Classificação de Risco: methodology/risk-classification.md
+      - Correlação Cruzada: methodology/cross-correlation.md
+  - Fontes de Dados:
+      - Brasileiras: data-sources/brazilian.md
+      - Científicas: data-sources/scientific.md
+      - Institucionais: data-sources/institutional.md
+  - Qualidade:
+      - Quality Gates: quality/gates.md
+      - Lint (Ruff): quality/lint.md
+      - Types (MyPy): quality/types.md
+      - Testes: quality/tests.md
+      - CI/CD: quality/ci-cd.md
+  - Roadmap:
+      - Sprint 1: roadmap/sprint-1.md
+      - Sprint 2: roadmap/sprint-2.md
+      - Sprint 3: roadmap/sprint-3.md
+      - Sprint 4: roadmap/sprint-4.md
+  - Referências:
+      - Artigos: references/articles.md
+      - Links Úteis: references/links.md
+      - Documentação Técnica: references/technical-docs.md
+  - Legal:
+      - Licença: legal/license.md
+      - Termos de Uso (PT): legal/terms-pt.md
+      - Terms of Use (EN): legal/terms-en.md
+  - Créditos: credits.md
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/LuciolLima
+      name: GitHub
+    - icon: fontawesome/brands/linkedin
+      link: https://linkedin.com/in/luciollima
+      name: LinkedIn
+  analytics:
+    provider: google
+    property: G-XXXXXXXXXX
+  version:
+    provider: mike

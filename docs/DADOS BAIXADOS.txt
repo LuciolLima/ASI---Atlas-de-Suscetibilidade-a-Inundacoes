@@ -1,0 +1,77 @@
+Listagem de caminhos de pasta para o volume Windows-SSD
+O número de série do volume é 4AE3-96CF
+C:.
+|   arquivos.txt
+|   
++---Curated
+|       AP_16380_FBS_F7010_RT1.dem.tif
+|       AP_16380_FBS_F7020_RT1.dem.tif
+|       AP_18145_FBD_F7010_RT1.dem.tif
+|       AP_18145_FBD_F7020_RT1.dem.tif
+|       AP_19064_FBD_F7010_RT1.dem.tif
+|       AP_19064_FBD_F7020_RT1.dem.tif
+|       AP_22419_FBS_F7010_RT1.dem.tif
+|       AP_22419_FBS_F7020_RT1.dem.tif
+|       AP_23090_FBD_F7010_RT1.dem.tif
+|       AP_23090_FBD_F7020_RT1.dem.tif
+|       AP_23513_FBD_F7010_RT1.dem.tif
+|       AP_23513_FBD_F7020_RT1.dem.tif
+|       AP_23761_FBD_F7010_RT1.dem.tif
+|       AP_23761_FBD_F7020_RT1.dem.tif
+|       AP_24432_FBD_F7010_RT1.dem.tif
+|       AP_24432_FBD_F7020_RT1.dem.tif
+|       AP_24855_FBD_F7010_RT1.dem.tif
+|       AP_24855_FBD_F7020_RT1.dem.tif
+|       AP_25526_FBD_F7010_RT1.dem.tif
+|       AP_25526_FBD_F7020_RT1.dem.tif
+|       AP_25774_FBD_F7010_RT1.dem.tif
+|       AP_25774_FBD_F7020_RT1.dem.tif
+|       AP_26197_FBS_F7010_RT1.dem.tif
+|       AP_26197_FBS_F7020_RT1.dem.tif
+|       AP_26445_FBS_F7010_RT1.dem.tif
+|       AP_26445_FBS_F7020_RT1.dem.tif
+|       AP_26868_FBS_F7010_RT1.dem.tif
+|       AP_26868_FBS_F7020_RT1.dem.tif
+|       
+\---Raw
+    +---ASF - EARTH DATA
+    |       AP_16380_FBS_F7010_RT1.zip
+    |       AP_16380_FBS_F7020_RT1.zip
+    |       AP_18145_FBD_F7010_RT1.zip
+    |       AP_18145_FBD_F7020_RT1.zip
+    |       AP_19064_FBD_F7010_RT1.zip
+    |       AP_19064_FBD_F7020_RT1.zip
+    |       AP_22419_FBS_F7010_RT1.zip
+    |       AP_22419_FBS_F7020_RT1.zip
+    |       AP_23090_FBD_F7010_RT1.zip
+    |       AP_23090_FBD_F7020_RT1.zip
+    |       AP_23513_FBD_F7010_RT1.zip
+    |       AP_23513_FBD_F7020_RT1.zip
+    |       AP_23761_FBD_F7010_RT1.zip
+    |       AP_23761_FBD_F7020_RT1.zip
+    |       AP_24432_FBD_F7010_RT1.zip
+    |       AP_24432_FBD_F7020_RT1.zip
+    |       AP_24855_FBD_F7010_RT1.zip
+    |       AP_24855_FBD_F7020_RT1.zip
+    |       AP_25526_FBD_F7010_RT1.zip
+    |       AP_25526_FBD_F7020_RT1.zip
+    |       AP_25774_FBD_F7010_RT1.zip
+    |       AP_25774_FBD_F7020_RT1.zip
+    |       AP_26197_FBS_F7010_RT1.zip
+    |       AP_26197_FBS_F7020_RT1.zip
+    |       AP_26445_FBS_F7010_RT1.zip
+    |       AP_26445_FBS_F7020_RT1.zip
+    |       AP_26868_FBS_F7010_RT1.zip
+    |       AP_26868_FBS_F7020_RT1.zip
+    |       
+    +---OpenTopography-Copernicus DEM
+    |   \---rasters_COP30
+    |           output_hh.tif
+    |           
+    \---USG-EROS.GOV
+            srtm_v3_6aebe097202a9f7b.dbf
+            srtm_v3_6aebe097202a9f7b.prj
+            srtm_v3_6aebe097202a9f7b.shp
+            srtm_v3_6aebe097202a9f7b.shx
+            srtm_v3_6aebe097202a9f7b.zip
+            

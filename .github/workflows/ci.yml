@@ -1,0 +1,199 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+env:
+  PYTHON_VERSION: "3.12"
+  POETRY_VERSION: "1.8.3"
+
+jobs:
+  # ═══════════════════════════════════════════════════════════════
+  # LINT — Ruff (fast, replaces flake8+isort+black)
+  # ═══════════════════════════════════════════════════════════════
+  lint:
+    name: Lint (Ruff)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - name: Install Ruff
+        run: pip install ruff==0.5.7
+      - name: Run Ruff check
+        run: ruff check src/ tests/
+      - name: Run Ruff format check
+        run: ruff format --check src/ tests/
+
+  # ═══════════════════════════════════════════════════════════════
+  # TYPE CHECK — MyPy (strict mode)
+  # ═══════════════════════════════════════════════════════════════
+  type-check:
+    name: Type Check (MyPy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install -r requirements-dev.txt
+          pip install mypy==1.10.0
+      - name: Run MyPy
+        run: mypy src/ --ignore-missing-imports --explicit-package-bases
+
+  # ═══════════════════════════════════════════════════════════════
+  # TESTS — Pytest with coverage
+  # ═══════════════════════════════════════════════════════════════
+  test:
+    name: Tests (Pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install -r requirements-dev.txt
+      - name: Run tests
+        run: pytest tests/ -v --cov=src --cov-report=xml --cov-fail-under=70
+      - name: Upload coverage
+        uses: codecov/codecov-action@v4
+        with:
+          files: ./coverage.xml
+          fail_ci_if_error: false
+
+  # ═══════════════════════════════════════════════════════════════
+  # BUILD — React Map (Vite) + Python package validation
+  # ═══════════════════════════════════════════════════════════════
+  build:
+    name: Build (React Map + Package)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: src/sigweb/map/package-lock.json
+      - name: Install Node dependencies
+        working-directory: src/sigweb/map
+        run: npm ci
+      - name: Build React Map (Vite)
+        working-directory: src/sigweb/map
+        run: npm run build
+      - name: Verify build output
+        run: |
+          test -f src/sigweb/map/dist/AsiMap.umd.js
+          test -f src/sigweb/map/dist/AsiMap.css
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Validate Python package
+        run: |
+          pip install build twine
+          python -m build --wheel --sdist .
+          twine check dist/*
+
+  # ═══════════════════════════════════════════════════════════════
+  # SECURITY — Dependency audit + SAST
+  # ═══════════════════════════════════════════════════════════════
+  security:
+    name: Security (Audit + SAST)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install pip-audit bandit
+      - name: Dependency audit (pip-audit)
+        run: pip-audit -r requirements.txt --desc
+      - name: Static analysis (Bandit)
+        run: bandit -r src/ -f json -o bandit-report.json || true
+      - name: Upload Bandit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: bandit-report
+          path: bandit-report.json
+
+  # ═══════════════════════════════════════════════════════════════
+  # DEPLOY — MkDocs to GitHub Pages (only on main)
+  # ═══════════════════════════════════════════════════════════════
+  deploy-docs:
+    name: Deploy Docs (MkDocs → GitHub Pages)
+    needs: [lint, type-check, test, build, security]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - name: Install MkDocs + Material
+        run: |
+          pip install mkdocs-material mkdocs-mermaid2-plugin mkdocs-git-revision-date-localized-plugin
+      - name: Build MkDocs site
+        run: mkdocs build --site-dir site --strict
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  # ═══════════════════════════════════════════════════════════════
+  # HEALTH CHECK — Verify app starts (smoke test)
+  # ═══════════════════════════════════════════════════════════════
+  health-check:
+    name: Health Check (Smoke Test)
+    needs: [build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Start app in background
+        run: |
+          streamlit run app.py --server.headless true --server.port 8501 &
+          sleep 15
+      - name: Verify health endpoint
+        run: |
+          curl -f http://localhost:8501/?_health=1 | grep -q '"status": "healthy"'
+      - name: Verify app loads
+        run: |
+          curl -f http://localhost:8501/ | grep -q "ASI"
