@@ -4,8 +4,10 @@ Versão: 2.0 — Dados meteorológicos completos com rate limiting, cache e vali
 
 from __future__ import annotations
 
+import json
 import logging
 from datetime import date, timedelta
+from pathlib import Path
 from typing import Any
 
 import pandas as pd
@@ -14,6 +16,67 @@ from src.api.base import APIClient, APIConfig, APIResponse, streamlit_cache_data
 from src.api.schemas import OpenMeteoRecordSchema, validate_or_warn
 
 logger = logging.getLogger(__name__)
+
+# ════════════════════════════════════════════════════════════════════════════════
+# COORDENADAS DOS 185 MUNICÍPIOS DE PE (carregado de arquivo JSON compartilhado)
+# ════════════════════════════════════════════════════════════════════════════════
+
+def _load_municipios_pe_coordenadas() -> dict[str, dict]:
+    """Carrega coordenadas dos 185 municípios de PE do arquivo JSON."""
+    caminho = Path(__file__).parent / "municipios_pe_coordenadas.json"
+    try:
+        with open(caminho, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        logger.warning(f"Arquivo de coordenadas não encontrado: {caminho}")
+        return {}
+    except json.JSONDecodeError as e:
+        logger.error(f"Erro ao decodificar JSON de coordenadas: {e}")
+        return {}
+
+
+_PE_MUNICIPIOS_COORDENADAS = _load_municipios_pe_coordenadas()
+
+
+def get_pe_municipios_coordenadas() -> dict[str, dict]:
+    """Retorna dicionário com coordenadas de todos os 185 municípios de PE.
+    
+    Chaves: nome do município em maiúsculo com underscore (ex: 'RECIFE', 'CABO_DE_SANTO_AGOSTINHO')
+    Valores: dict com 'lat', 'lon', 'codigo_ibge', 'nome'
+    """
+    result = {}
+    for cod, info in _PE_MUNICIPIOS_COORDENADAS.items():
+        # Normaliza nome para chave estilo constante
+        chave = info["nome"].upper().replace(" ", "_").replace("-", "_").replace("'", "").replace("Ç", "C").replace("Ã", "A").replace("Õ", "O").replace("Á", "A").replace("É", "E").replace("Í", "I").replace("Ó", "O").replace("Ú", "U").replace("Â", "A").replace("Ê", "E").replace("Ô", "O")
+        result[chave] = {
+            "lat": info["lat"],
+            "lon": info["lon"],
+            "codigo_ibge": int(cod),
+            "nome": info["nome"],
+        }
+    return result
+
+
+def get_pe_municipio_coordenadas(nome_ou_codigo: str | int) -> tuple[float, float] | None:
+    """Retorna (lat, lon) para um município de PE por nome ou código IBGE."""
+    # Tenta por código IBGE
+    if isinstance(nome_ou_codigo, int) or (isinstance(nome_ou_codigo, str) and nome_ou_codigo.isdigit()):
+        info = _PE_MUNICIPIOS_COORDENADAS.get(str(nome_ou_codigo))
+        if info:
+            return (info["lat"], info["lon"])
+    
+    # Tenta por nome normalizado
+    chave = str(nome_ou_codigo).upper().replace(" ", "_").replace("-", "_").replace("'", "").replace("Ç", "C").replace("Ã", "A").replace("Õ", "O").replace("Á", "A").replace("É", "E").replace("Í", "I").replace("Ó", "O").replace("Ú", "U").replace("Â", "A").replace("Ê", "E").replace("Ô", "O")
+    coords = get_pe_municipios_coordenadas().get(chave)
+    if coords:
+        return (coords["lat"], coords["lon"])
+    
+    return None
+
+
+# Estações de referência para PE (municípios-chave) - COMPATIBILIDADE
+# Mantido para não quebrar código existente; usa as coordenadas do arquivo JSON
+PE_STATIONS = get_pe_municipios_coordenadas()
 
 # ════════════════════════════════════════════════════════════════════════════════
 # CONFIGURAÇÃO OPEN-METEO
@@ -265,20 +328,33 @@ class OpenMeteoClient(APIClient):
         hourly_params: list[str] | None = None,
         daily_params: list[str] | None = None,
     ) -> APIResponse:
-        """Busca dados meteorológicos históricos para uma estação."""
-        if station_name not in PE_STATIONS:
-            return APIResponse(
-                success=False,
-                error=f"Estação desconhecida: {station_name}. Disponíveis: {list(PE_STATIONS.keys())}",
-            )
+        """Busca dados meteorológicos históricos para um município de PE.
+        
+        Args:
+            station_name: Nome do município (ex: 'RECIFE', 'CABO_DE_SANTO_AGOSTINHO') ou código IBGE
+            days_back: Dias de histórico para buscar
+            hourly_params: Parâmetros horários customizados
+            daily_params: Parâmetros diários customizados
+        """
+        coords = get_pe_municipio_coordenadas(station_name)
+        if coords is None:
+            # Fallback: tenta buscar no PE_STATIONS (compatibilidade)
+            if station_name in PE_STATIONS:
+                coords = (PE_STATIONS[station_name]["lat"], PE_STATIONS[station_name]["lon"])
+            else:
+                disponiveis = sorted(get_pe_municipios_coordenadas().keys())
+                return APIResponse(
+                    success=False,
+                    error=f"Município desconhecido: {station_name}. Use um dos 185 municípios de PE.",
+                )
 
-        coords = PE_STATIONS[station_name]
+        lat, lon = coords
         end_date = date.today() - timedelta(days=1)  # Ontem (dados completos)
         start_date = end_date - timedelta(days=days_back)
 
         resp = self._fetch_raw(
-            latitude=coords["lat"],
-            longitude=coords["lon"],
+            latitude=lat,
+            longitude=lon,
             start_date=start_date.isoformat(),
             end_date=end_date.isoformat(),
             hourly_params=hourly_params,
@@ -289,7 +365,15 @@ class OpenMeteoClient(APIClient):
         if not resp.success:
             return resp
 
-        return self._transform_to_dataframe(resp, station_name, coords)
+        # Para o nome no DataFrame, usa o nome original ou busca o nome oficial
+        nome_exibicao = station_name
+        if isinstance(station_name, str) and station_name.isdigit():
+            # Se passou código IBGE, busca nome oficial
+            info = _PE_MUNICIPIOS_COORDENADAS.get(station_name)
+            if info:
+                nome_exibicao = info["nome"]
+
+        return self._transform_to_dataframe(resp, nome_exibicao, {"lat": lat, "lon": lon})
 
     def fetch_forecast(
         self,
@@ -298,23 +382,27 @@ class OpenMeteoClient(APIClient):
         hourly_params: list[str] | None = None,
         daily_params: list[str] | None = None,
     ) -> APIResponse:
-        """Busca previsão meteorológica."""
-        if station_name not in PE_STATIONS:
-            return APIResponse(
-                success=False,
-                error=f"Estação desconhecida: {station_name}",
-            )
+        """Busca previsão meteorológica para um município de PE."""
+        coords = get_pe_municipio_coordenadas(station_name)
+        if coords is None:
+            if station_name in PE_STATIONS:
+                coords = (PE_STATIONS[station_name]["lat"], PE_STATIONS[station_name]["lon"])
+            else:
+                return APIResponse(
+                    success=False,
+                    error=f"Município desconhecido: {station_name}. Use um dos 185 municípios de PE.",
+                )
+
+        lat, lon = coords
 
         forecast_days = min(forecast_days, 16)  # Limite da API
-
-        coords = PE_STATIONS[station_name]
 
         if hourly_params is None:
             hourly_params = DEFAULT_HOURLY_FORECAST
 
         resp = self._fetch_raw(
-            latitude=coords["lat"],
-            longitude=coords["lon"],
+            latitude=lat,
+            longitude=lon,
             start_date=date.today().isoformat(),
             end_date=(date.today() + timedelta(days=forecast_days - 1)).isoformat(),
             hourly_params=hourly_params,
@@ -325,7 +413,13 @@ class OpenMeteoClient(APIClient):
         if not resp.success:
             return resp
 
-        return self._transform_to_dataframe(resp, station_name, coords, tipo="previsao")
+        nome_exibicao = station_name
+        if isinstance(station_name, str) and station_name.isdigit():
+            info = _PE_MUNICIPIOS_COORDENADAS.get(station_name)
+            if info:
+                nome_exibicao = info["nome"]
+
+        return self._transform_to_dataframe(resp, nome_exibicao, {"lat": lat, "lon": lon}, tipo="previsao")
 
     def fetch_all_parameters(
         self,
@@ -333,13 +427,17 @@ class OpenMeteoClient(APIClient):
         days_back: int = 7,
     ) -> APIResponse:
         """Busca TODOS os parâmetros disponíveis (requisição pesada - use com parcimônia)."""
-        if station_name not in PE_STATIONS:
-            return APIResponse(
-                success=False,
-                error=f"Estação desconhecida: {station_name}",
-            )
+        coords = get_pe_municipio_coordenadas(station_name)
+        if coords is None:
+            if station_name in PE_STATIONS:
+                coords = (PE_STATIONS[station_name]["lat"], PE_STATIONS[station_name]["lon"])
+            else:
+                return APIResponse(
+                    success=False,
+                    error=f"Município desconhecido: {station_name}. Use um dos 185 municípios de PE.",
+                )
 
-        coords = PE_STATIONS[station_name]
+        lat, lon = coords
         end_date = date.today() - timedelta(days=1)
         start_date = end_date - timedelta(days=days_back)
 
@@ -353,8 +451,8 @@ class OpenMeteoClient(APIClient):
             logger.info(f"[open_meteo] Buscando chunk {i//chunk_size + 1}/{(len(all_params)-1)//chunk_size + 1} ({len(chunk)} parâmetros)")
 
             resp = self._fetch_raw(
-                latitude=coords["lat"],
-                longitude=coords["lon"],
+                latitude=lat,
+                longitude=lon,
                 start_date=start_date.isoformat(),
                 end_date=end_date.isoformat(),
                 hourly_params=chunk,
@@ -365,7 +463,7 @@ class OpenMeteoClient(APIClient):
                 logger.warning(f"[open_meteo] Chunk falhou: {resp.error}")
                 continue
 
-            df_chunk = self._transform_raw_to_df(resp.data, station_name, coords)
+            df_chunk = self._transform_raw_to_df(resp.data, station_name, {"lat": lat, "lon": lon})
             if df_chunk is not None and not df_chunk.empty:
                 all_data.append(df_chunk)
 
@@ -384,7 +482,13 @@ class OpenMeteoClient(APIClient):
         for df in all_data[1:]:
             combined = combined.merge(df, on=["estacao", "latitude", "longitude", "data", "tipo"], how="outer")
 
-        combined = validate_or_warn(combined, OpenMeteoRecordSchema, f"open_meteo_all_{station_name}")
+        nome_exibicao = station_name
+        if isinstance(station_name, str) and station_name.isdigit():
+            info = _PE_MUNICIPIOS_COORDENADAS.get(station_name)
+            if info:
+                nome_exibicao = info["nome"]
+
+        combined = validate_or_warn(combined, OpenMeteoRecordSchema, f"open_meteo_all_{nome_exibicao}")
 
         return APIResponse(
             success=True,
@@ -513,15 +617,23 @@ class OpenMeteoClient(APIClient):
         days_back: int = 30,
         hourly_params: list[str] | None = None,
     ) -> APIResponse:
-        """Busca dados de múltiplas estações sequencialmente (respeitando rate limit)."""
+        """Busca dados de múltiplos municípios sequencialmente (respeitando rate limit).
+        
+        Args:
+            station_names: Lista de nomes de municípios ou códigos IBGE. Se None, usa os 10 primeiros municípios de PE.
+            days_back: Dias de histórico
+            hourly_params: Parâmetros horários customizados
+        """
         if station_names is None:
-            station_names = list(PE_STATIONS.keys())[:5]  # Limita a 5 por padrão
+            # Por padrão, usa os 10 primeiros municípios (ordenados alfabeticamente)
+            todos = get_pe_municipios_coordenadas()
+            station_names = sorted(todos.keys())[:10]
 
         all_data = []
         errors = []
 
         for i, station in enumerate(station_names):
-            logger.info(f"[open_meteo] Buscando estação {i+1}/{len(station_names)}: {station}")
+            logger.info(f"[open_meteo] Buscando município {i+1}/{len(station_names)}: {station}")
             resp = self.fetch_precipitation(
                 station_name=station,
                 days_back=days_back,
@@ -541,7 +653,7 @@ class OpenMeteoClient(APIClient):
         if not all_data:
             return APIResponse(
                 success=False,
-                error=f"Todas as estações falharam: {errors}",
+                error=f"Todos os municípios falharam: {errors}",
             )
 
         combined_df = pd.concat(all_data, ignore_index=True)

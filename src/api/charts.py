@@ -642,14 +642,19 @@ def _render_open_meteo_tab() -> None:
         fetch_precipitacao_forecast_cached,
         fetch_precipitacao_pe_cached,
     )
+    from src.api.ibge_sidra import get_pe_municipios_coordenadas
+
+    # Lista dinâmica dos 185 municípios de PE
+    municipios_pe = sorted(get_pe_municipios_coordenadas().keys())
 
     col1, col2 = st.columns([2, 1])
     with col1:
         station = st.selectbox(
-            "Estação",
-            ["RECIFE", "CABO_DE_SANTO_AGOSTINHO", "JABOATAO_DOS_GUARARAPES",
-             "OLINDA", "PAULISTA", "CARUARU", "PETROLINA", "GARANHUNS"],
-            key="om_station"
+            "Município",
+            municipios_pe,
+            index=municipios_pe.index("RECIFE") if "RECIFE" in municipios_pe else 0,
+            key="om_station",
+            help="Selecione qualquer um dos 185 municípios de Pernambuco"
         )
     with col2:
         days_back = st.slider("Dias históricos", 7, 90, 30, key="om_days")
@@ -683,7 +688,7 @@ def _render_open_meteo_tab() -> None:
     if hist.success and hist.data is not None:
         df = hist.data
         col1, col2, col3, col4 = st.columns(4)
-        col1.metric("📍 Estação", station)
+        col1.metric("📍 Município", station)
         col2.metric("🌧️ Precip Total", f"{df['precipitacao_mm'].sum():.1f} mm")
         col3.metric("🌡️ Temp Média", f"{df.get('temperatura_2m_media', pd.Series([0])).mean():.1f}°C")
         col4.metric("📊 Registros", len(df))
@@ -695,14 +700,19 @@ def _render_nasa_power_tab() -> None:
         fetch_nasa_power_historico_cached,
         fetch_nasa_power_pe_cached,
     )
+    from src.api.ibge_sidra import get_pe_municipios_coordenadas
+
+    # Lista dinâmica dos 185 municípios de PE
+    municipios_pe = sorted(get_pe_municipios_coordenadas().keys())
 
     col1, col2 = st.columns([2, 1])
     with col1:
         station = st.selectbox(
-            "Estação",
-            ["RECIFE", "CABO_DE_SANTO_AGOSTINHO", "JABOATAO_DOS_GUARARAPES",
-             "OLINDA", "PAULISTA", "CARUARU", "PETROLINA", "GARANHUNS"],
-            key="np_station"
+            "Município",
+            municipios_pe,
+            index=municipios_pe.index("RECIFE") if "RECIFE" in municipios_pe else 0,
+            key="np_station",
+            help="Selecione qualquer um dos 185 municípios de Pernambuco"
         )
     with col2:
         years = st.slider("Anos de histórico", 1, 10, 2, key="np_years")
@@ -746,10 +756,28 @@ def _render_nasa_power_tab() -> None:
 
 @analytics_error_boundary("Erro ao carregar IBGE SIDRA")
 def _render_ibge_sidra_tab() -> None:
-    from src.api.ibge_sidra import fetch_sidra_consolidado_cached
+    from src.api.ibge_sidra import (
+        fetch_sidra_consolidado_cached,
+        fetch_sidra_consolidado_todos_pe_cached,
+        fetch_sidra_rendimento_todos_pe_cached,
+        fetch_sidra_escolaridade_todos_pe_cached,
+        fetch_sidra_ivs_composto_pe_cached,
+    )
+
+    # Opção para escolher entre municípios-chave (rápido) ou todos os 185 (completo)
+    modo = st.radio(
+        "Modo de carregamento",
+        ["Municípios-chave (14) - Rápido", "Todos os 185 municípios - Completo"],
+        horizontal=True,
+        key="ibge_modo",
+        help="Municípios-chave: RMR + interior estratégico. Todos: 185 municípios de PE (busca sob demanda)"
+    )
 
     with st.spinner("Carregando IBGE SIDRA..."):
-        consolidated = fetch_sidra_consolidado_cached()
+        if "Todos" in modo:
+            consolidated = fetch_sidra_consolidado_todos_pe_cached()
+        else:
+            consolidated = fetch_sidra_consolidado_cached()
 
     if consolidated.success and consolidated.data is not None:
         df = consolidated.data
@@ -762,7 +790,7 @@ def _render_ibge_sidra_tab() -> None:
         col4.metric("⚠️ Vuln. Média", f"{df['perc_vulnerabilidade'].mean():.1f}%")
 
         # Gráficos
-        tab1, tab2, tab3 = st.tabs(["👥 População", "🚿 Saneamento", "⚠️ Vulnerabilidade"])
+        tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(["👥 População", "🚿 Saneamento", "⚠️ Vulnerabilidade (Legado)", "💰 Rendimento", "🎓 Escolaridade", "📊 IVS Composto (IPEA)"])
 
         with tab1:
             fig_pop = plot_ibge_sidra_population(df)
@@ -773,8 +801,129 @@ def _render_ibge_sidra_tab() -> None:
             st.plotly_chart(fig_san, use_container_width=True)
 
         with tab3:
+            st.markdown("#### ⚠️ Vulnerabilidade (Legado) — **Limitação Conhecida**")
+            st.warning("""
+            **Esta vulnerabilidade é baseada APENAS em saneamento + população (fórmula simplificada).**
+            
+            **Por que os valores estão em 0% ou 100%?**
+            - A API antiga do IBGE SIDRA (apisidra.ibge.gov.br) **não expande as dimensões de saneamento** (D4-D9: tipo de esgotamento, água, etc.)
+            - A variável `1000381` (% domicílios adequados) retorna **sempre 100%** pois só vem o total agregado
+            - Fórmula legada: `Vulnerabilidade = (100 - saneamento) * (pop / max_pop)` → com saneamento=100% → vulnerabilidade=0%
+            
+            **Use a aba "📊 IVS Composto (IPEA)" para vulnerabilidade realista** (baseada em renda, educação, infraestrutura, demográfica).
+            """)
             fig_vuln = plot_ibge_sidra_vulnerability(df)
             st.plotly_chart(fig_vuln, use_container_width=True)
+
+        with tab4:
+            st.markdown("#### 💰 Rendimento Médio Mensal (Censo 2022)")
+            with st.spinner("Carregando rendimento..."):
+                rend_resp = fetch_sidra_rendimento_todos_pe_cached()
+            if rend_resp.success and rend_resp.data is not None:
+                rend_df = rend_resp.data
+                st.dataframe(rend_df.head(20), use_container_width=True)
+            else:
+                st.warning(f"Não foi possível carregar rendimento: {rend_resp.error}")
+
+        with tab5:
+            st.markdown("#### 🎓 Escolaridade dos Responsáveis (Censo 2022)")
+            with st.spinner("Carregando escolaridade..."):
+                esc_resp = fetch_sidra_escolaridade_todos_pe_cached()
+            if esc_resp.success and esc_resp.data is not None:
+                esc_df = esc_resp.data
+                st.dataframe(esc_df.head(20), use_container_width=True)
+            else:
+                st.warning(f"Não foi possível carregar escolaridade: {esc_resp.error}")
+
+        with tab6:
+            st.markdown("#### 📊 IVS Composto — Índice de Vulnerabilidade Social (Metodologia IPEA/IBGE)")
+            st.info("""
+            **Metodologia:** IVS = 0.25×Renda + 0.25×Educação + 0.30×Infraestrutura + 0.20×Demográfica
+            
+            - **Renda:** Inverso da renda média (log scale)
+            - **Educação:** % sem instrução, fundamental incompleto, etc.
+            - **Infraestrutura:** Saneamento adequado, água rede, esgoto rede
+            - **Demográfica:** Densidade populacional, domicílios inadequados
+            
+            **Classificação:** CRÍTICA (≥70), ALTA (50-69), MODERADA (30-49), BAIXA (15-29), MUITO BAIXA (<15)
+            """)
+            with st.spinner("Calculando IVS Composto..."):
+                ivs_resp = fetch_sidra_ivs_composto_pe_cached()
+            if ivs_resp.success and ivs_resp.data is not None:
+                ivs_df = ivs_resp.data
+                
+                # Verificar colunas necessárias
+                required_cols = ['perc_vulnerabilidade_ivs', 'classe_vulnerabilidade_ivs', 'nome']
+                missing_cols = [c for c in required_cols if c not in ivs_df.columns]
+                if missing_cols:
+                    st.error(f"Dados do IVS incompletos. Colunas faltando: {missing_cols}")
+                    st.info(f"Colunas disponíveis: {list(ivs_df.columns)}")
+                else:
+                    # Métricas resumo
+                    col1, col2, col3, col4 = st.columns(4)
+                    col1.metric("🏙️ Municípios", len(ivs_df))
+                    col2.metric("⚠️ IVS Médio", f"{ivs_df['perc_vulnerabilidade_ivs'].mean():.1f}%")
+                    col3.metric("🔴 Críticos", f"{(ivs_df['classe_vulnerabilidade_ivs'] == 'CRITICA').sum()}")
+                    col4.metric("🟢 Muito Baixa", f"{(ivs_df['classe_vulnerabilidade_ivs'] == 'MUITO BAIXA').sum()}")
+                    
+                    # Gráfico de barras horizontais - Top 20 mais vulneráveis
+                    fig_ivs = go.Figure(go.Bar(
+                        y=ivs_df.head(20)['nome'],
+                        x=ivs_df.head(20)['perc_vulnerabilidade_ivs'],
+                        orientation='h',
+                        marker_color=[{
+                            'CRITICA': '#8B0000', 'ALTA': '#FF4500', 'MODERADA': '#FFD700',
+                            'BAIXA': '#1E90FF', 'MUITO BAIXA': '#ADD8E6'
+                        }.get(c, '#5A7A8A') for c in ivs_df.head(20)['classe_vulnerabilidade_ivs']],
+                        hovertemplate='%{y}<br>IVS: %{x:.1f}%<extra></extra>',
+                    ))
+                    fig_ivs.update_layout(
+                        get_asi_layout("🔴 Top 20 Municípios — Maior Vulnerabilidade (IVS Composto)", height=600),
+                        xaxis_title="IVS Composto (%)",
+                        yaxis={'categoryorder': 'total ascending'},
+                    )
+                    st.plotly_chart(fig_ivs, use_container_width=True)
+                    
+                    # Distribuição por classe
+                    classe_counts = ivs_df['classe_vulnerabilidade_ivs'].value_counts()
+                    fig_dist = go.Figure(go.Bar(
+                        x=classe_counts.index,
+                        y=classe_counts.values,
+                        marker_color=['#8B0000', '#FF4500', '#FFD700', '#1E90FF', '#ADD8E6'],
+                        hovertemplate='%{x}: %{y} municípios<extra></extra>',
+                    ))
+                    fig_dist.update_layout(
+                        get_asi_layout("📊 Distribuição de Municípios por Classe de Vulnerabilidade", height=350),
+                        xaxis_title="Classe",
+                        yaxis_title="Nº Municípios",
+                    )
+                    st.plotly_chart(fig_dist, use_container_width=True)
+                    
+                    # Tabela completa
+                    st.markdown("### 📋 IVS Composto — Todos os 185 Municípios")
+                    display_cols = ['nome', 'regiao', 'populacao', 'renda_media_responsavel', 
+                            'ivs_renda', 'ivs_educacao', 'ivs_infra', 'ivs_demografica',
+                            'perc_vulnerabilidade_ivs', 'classe_vulnerabilidade_ivs']
+                    available_cols = [c for c in display_cols if c in ivs_df.columns]
+                    st.dataframe(
+                        ivs_df[available_cols],
+                        use_container_width=True,
+                        column_config={
+                            'nome': 'Município',
+                            'regiao': 'Região',
+                            'populacao': st.column_config.NumberColumn('População', format="%d"),
+                            'renda_media_responsavel': st.column_config.NumberColumn('Renda Média (R$)', format="%.2f"),
+                            'ivs_renda': st.column_config.NumberColumn('IVS Renda', format="%.3f"),
+                            'ivs_educacao': st.column_config.NumberColumn('IVS Educação', format="%.3f"),
+                            'ivs_infra': st.column_config.NumberColumn('IVS Infraestrutura', format="%.3f"),
+                            'ivs_demografica': st.column_config.NumberColumn('IVS Demográfica', format="%.3f"),
+                            'perc_vulnerabilidade_ivs': st.column_config.NumberColumn('IVS Composto (%)', format="%.1f"),
+                            'classe_vulnerabilidade_ivs': 'Classe',
+                        },
+                    )
+            else:
+                st.error(f"Falha ao calcular IVS: {ivs_resp.error}")
+                st.info("Verifique se o arquivo de componentes IVS existe em data/curated/ivs_componentes_pe.parquet")
 
         # Tabela
         st.markdown("### 📋 Dados Consolidados")
@@ -796,17 +945,673 @@ def _render_ibge_sidra_tab() -> None:
 
 @analytics_error_boundary("Erro no comparativo")
 def _render_comparativo_tab() -> None:
-    st.markdown("### 🔄 Comparativo Multi-Fonte")
-    st.info("Esta seção combina dados de múltiplas fontes para análise integrada.")
+    from src.api.ibge_sidra import (
+        fetch_sidra_ivs_composto_pe_cached,
+        get_ivs_composto_pe,
+    )
+    from src.api.open_meteo import fetch_precipitacao_pe_cached
+    from src.api.nasa_power import fetch_nasa_power_pe_cached
 
-    # Placeholder para futuro desenvolvimento
-    st.markdown("""
-    **Em desenvolvimento:**
-    - Correlação TWI × Precipitação (Open-Meteo/NASA)
-    - Vulnerabilidade Social × Risco Hidrológico
-    - Série temporal unificada multi-fonte
-    - Alertas baseados em múltiplos indicadores
+    st.markdown("### 🔄 Comparativo Multi-Fonte")
+    st.info("""
+    **Análise integrada cruzando dados de múltiplas fontes:**
+    - **TWI × Precipitação**: Topografia (TWI) vs Chuva observada (Open-Meteo/NASA)
+    - **Vulnerabilidade × Risco Hidrológico**: IVS Social (IBGE) vs Umidade solo/Precip (NASA)
+    - **Série Temporal Unificada**: Todas fontes alinhadas por data/município
+    - **Alertas Compostos**: Thresholds multi-indicador para ação
     """)
+
+    # Carregar datasets base
+    with st.spinner("Carregando datasets para comparativo..."):
+        ivs_resp = fetch_sidra_ivs_composto_pe_cached(_version="v2")
+        ivs_df = ivs_resp.data if ivs_resp.success else None
+
+        # Carregar TWI local
+        try:
+            twi_df = pd.read_parquet('data/curated/twi_municipios_pe.parquet')
+        except Exception as e:
+            st.error(f"Erro ao carregar TWI: {e}")
+            twi_df = None
+
+    if ivs_df is None or twi_df is None:
+        st.warning("Dados insuficientes para comparativo. Verifique IVS e TWI.")
+        return
+
+    # Verificar colunas necessárias antes do merge
+    required_ivs = ['codigo_ibge', 'nome', 'perc_vulnerabilidade_ivs', 'classe_vulnerabilidade_ivs']
+    required_twi = ['codigo_ibge', 'twi', 'classe_risco_cod', 'classe_risco_label']
+    
+    missing_ivs = [c for c in required_ivs if c not in ivs_df.columns]
+    missing_twi = [c for c in required_twi if c not in twi_df.columns]
+    
+    if missing_ivs:
+        st.error(f"IVS incompleto. Colunas faltando: {missing_ivs}. Disponíveis: {list(ivs_df.columns)}")
+        return
+    if missing_twi:
+        st.error(f"TWI incompleto. Colunas faltando: {missing_twi}. Disponíveis: {list(twi_df.columns)}")
+        return
+
+    # Merge IVS + TWI por codigo_ibge
+    merged = ivs_df.merge(
+        twi_df[['codigo_ibge', 'twi', 'classe_risco_cod', 'classe_risco_label']], 
+        on='codigo_ibge', 
+        how='left',
+        validate='1:1'
+    )
+    
+    if merged.empty:
+        st.warning("Merge IVS+TWI resultou vazio. Verifique códigos IBGE.")
+        return
+
+    # Abas do comparativo
+    tab1, tab2, tab3, tab4 = st.tabs([
+        "📊 TWI × Precipitação", 
+        "🔴 Vuln. Social × Risco Hidrológico", 
+        "📈 Série Temporal Unificada", 
+        "🚨 Alertas Compostos"
+    ])
+
+    # ==================== ABA 1: TWI × PRECIPITAÇÃO ====================
+    with tab1:
+        st.markdown("#### 🌧️ TWI × Precipitação (Correlação Topografia-Chuva)")
+        st.markdown("""
+        **Hipótese:** Municípios com TWI alto (zonas de acumulação topográfica) tendem a ter 
+        maior precipitação efetiva e maior risco de alagamento quando chove.
+        """)
+
+        # Seletor de município para detalhar
+        col1, col2 = st.columns([1, 3])
+        with col1:
+            mun_sel = st.selectbox(
+                "Município para detalhe",
+                merged['nome'].sort_values().tolist(),
+                key="twi_prec_mun"
+            )
+            mun_data = merged[merged['nome'] == mun_sel].iloc[0]
+
+        with col2:
+            st.markdown(f"**{mun_sel}** | Região: {mun_data.get('regiao', 'N/A')} | "
+                       f"TWI: {mun_data.get('twi', 0):.1f} ({mun_data.get('classe_risco_label', 'N/A')}) | "
+                       f"IVS: {mun_data.get('perc_vulnerabilidade_ivs', 0):.1f}% ({mun_data.get('classe_vulnerabilidade_ivs', 'N/A')})")
+
+        # Buscar precipitação do município selecionado (últimos 30 dias)
+        with st.spinner("Carregando precipitação..."):
+            om_resp = fetch_precipitacao_pe_cached(mun_sel, days_back=30)
+            np_resp = fetch_nasa_power_pe_cached(mun_sel)
+
+        # Gráfico scatter TWI vs Precipitação média (todos municípios com dados)
+        st.markdown("##### Correlação TWI × Precipitação Média (30 dias)")
+
+        # Coletar precipitação média para amostra de municípios (cache-friendly)
+        @st.cache_data(ttl=3600, show_spinner=False)
+        def get_precip_sample():
+            """Amostra de precipitação para correlação."""
+            from src.api.open_meteo import OpenMeteoClient
+            client = OpenMeteoClient()
+            # Usa 15 municípios representativos (3 por região)
+            amostra = merged.groupby('regiao').head(3)['nome'].tolist()
+            resultados = {}
+            for m in amostra:
+                resp = client.fetch_precipitation(m, days_back=30)
+                if resp.success and resp.data is not None:
+                    resultados[m] = resp.data['precipitacao_mm'].mean()
+            return resultados
+
+        precip_sample = get_precip_sample()
+
+        if precip_sample:
+            corr_df = merged[merged['nome'].isin(precip_sample.keys())].copy()
+            corr_df['precip_media_30d'] = corr_df['nome'].map(precip_sample)
+
+            # Scatter plot
+            fig_scatter = go.Figure()
+            for reg in corr_df['regiao'].unique():
+                sub = corr_df[corr_df['regiao'] == reg]
+                fig_scatter.add_trace(go.Scatter(
+                    x=sub['twi'],
+                    y=sub['precip_media_30d'],
+                    mode='markers',
+                    name=reg,
+                    marker=dict(size=10, opacity=0.7),
+                    text=sub['nome'],
+                    hovertemplate='%{text}<br>TWI: %{x:.1f}<br>Precip: %{y:.1f} mm<extra></extra>',
+                ))
+
+            # Linha de tendência
+            if len(corr_df) > 2:
+                z = np.polyfit(corr_df['twi'], corr_df['precip_media_30d'], 1)
+                x_trend = np.linspace(corr_df['twi'].min(), corr_df['twi'].max(), 100)
+                fig_scatter.add_trace(go.Scatter(
+                    x=x_trend,
+                    y=z[0] * x_trend + z[1],
+                    mode='lines',
+                    name=f'Tendência (r={corr_df["twi"].corr(corr_df["precip_media_30d"]):.2f})',
+                    line=dict(dash='dash', color='red'),
+                ))
+
+            fig_scatter.update_layout(
+                get_asi_layout("TWI × Precipitação Média (30d) — Amostra Representativa", height=500),
+                xaxis_title="TWI (Índice Topográfico)",
+                yaxis_title="Precipitação Média 30d (mm)",
+            )
+            st.plotly_chart(fig_scatter, use_container_width=True)
+
+            # Correlação numérica
+            r = corr_df['twi'].corr(corr_df['precip_media_30d'])
+            col1, col2, col3 = st.columns(3)
+            col1.metric("Correlação (Pearson)", f"{r:.3f}")
+            col2.metric("Municípios na amostra", len(corr_df))
+            col3.metric("p-valor approx", f"{2 * (1 - abs(r)):.3f}")
+
+        # Série temporal do município selecionado
+        st.markdown(f"##### Série Temporal: {mun_sel} — Últimos 30 dias")
+        if om_resp.success and om_resp.data is not None:
+            df_om = om_resp.data
+            fig_ts = go.Figure()
+            fig_ts.add_trace(go.Bar(
+                x=df_om['data'],
+                y=df_om['precipitacao_mm'],
+                name='Open-Meteo (mm)',
+                marker_color='#1E90FF',
+                opacity=0.7,
+            ))
+            if np_resp.success and np_resp.data is not None:
+                df_np = np_resp.data
+                fig_ts.add_trace(go.Bar(
+                    x=df_np['data'],
+                    y=df_np['precipitacao_mm'],
+                    name='NASA POWER (mm)',
+                    marker_color='#FF4500',
+                    opacity=0.7,
+                ))
+            fig_ts.update_layout(
+                get_asi_layout(f"Precipitação Diária — {mun_sel}", height=350),
+                xaxis_title="Data",
+                yaxis_title="Precipitação (mm)",
+                barmode='group',
+            )
+            st.plotly_chart(fig_ts, use_container_width=True)
+
+    # ==================== ABA 2: VULN SOCIAL × RISCO HIDROLÓGICO ====================
+    with tab2:
+        st.markdown("#### 🔴 Vulnerabilidade Social (IVS) × Risco Hidrológico")
+        st.markdown("""
+        **Matriz de Risco Composto:** Cruzamento entre vulnerabilidade social (IBGE/IVS) 
+        e indicadores hidrológicos (NASA POWER: umidade solo, precipitação).
+        
+        **Quadrantes de Prioridade:**
+        - 🔴 **CRÍTICO**: IVS Alto + Risco Hidrológico Alto → Ação Imediata
+        - 🟠 **ALTO**: IVS Alto + Risco Mod / IVS Mod + Risco Alto → Monitoramento Intensivo  
+        - 🟡 **MODERADO**: Combinações intermediárias → Atenção
+        - 🟢 **BAIXO**: IVS Baixo + Risco Baixo → Rotina
+        """)
+
+        # Buscar dados hidrológicos recentes (NASA POWER) para amostra
+        @st.cache_data(ttl=3600, show_spinner="Carregando dados hidrológicos NASA...")
+        def get_hydro_sample():
+            from src.api.nasa_power import NASA_POWER_Client
+            client = NASA_POWER_Client()
+            # 20 municípios representativos
+            amostra = merged.groupby('regiao').head(4)['nome'].tolist()
+            resultados = {}
+            for m in amostra:
+                resp = client.fetch_agrometeorologia(m)
+                if resp.success and resp.data is not None:
+                    df = resp.data
+                    # Médias recentes (últimos 7 dias)
+                    recent = df.tail(7)
+                    resultados[m] = {
+                        'umidade_superficial': recent['umidade_solo_superficial'].mean(),
+                        'umidade_radicular': recent['umidade_solo_radicular'].mean(),
+                        'umidade_perfil': recent['umidade_solo_perfil'].mean(),
+                        'precip_total': recent['precipitacao_mm'].sum(),
+                    }
+            return resultados
+
+        hydro_sample = get_hydro_sample()
+
+        if hydro_sample:
+            # Merge com IVS + TWI
+            risk_df = merged[merged['nome'].isin(hydro_sample.keys())].copy()
+            
+            # Adicionar indicadores hidrológicos
+            for key in ['umidade_superficial', 'umidade_radicular', 'umidade_perfil', 'precip_total']:
+                risk_df[f'hydro_{key}'] = risk_df['nome'].map({k: v[key] for k, v in hydro_sample.items()})
+
+            # Score de risco hidrológico (0-100)
+            # Combina: umidade solo (peso 0.5) + precipitação (peso 0.3) + TWI normalizado (peso 0.2)
+            twi_norm = (risk_df['twi'] - risk_df['twi'].min()) / (risk_df['twi'].max() - risk_df['twi'].min()) * 100
+            umid_norm = (risk_df['hydro_umidade_perfil'] - risk_df['hydro_umidade_perfil'].min()) / \
+                        (risk_df['hydro_umidade_perfil'].max() - risk_df['hydro_umidade_perfil'].min() + 1e-6) * 100
+            precip_norm = (risk_df['hydro_precip_total'] - risk_df['hydro_precip_total'].min()) / \
+                          (risk_df['hydro_precip_total'].max() - risk_df['hydro_precip_total'].min() + 1e-6) * 100
+
+            risk_df['risco_hidrologico'] = (0.5 * umid_norm + 0.3 * precip_norm + 0.2 * twi_norm).round(1)
+
+            # Matriz de risco: IVS vs Risco Hidrológico
+            fig_matrix = go.Figure()
+
+            # Definir quadrantes
+            ivs_med = risk_df['perc_vulnerabilidade_ivs'].median()
+            hid_med = risk_df['risco_hidrologico'].median()
+
+            for _, row in risk_df.iterrows():
+                ivs = row['perc_vulnerabilidade_ivs']
+                hid = row['risco_hidrologico']
+                
+                if ivs >= ivs_med and hid >= hid_med:
+                    color, symbol = '#8B0000', 'square'
+                    quad = 'CRÍTICO'
+                elif ivs >= ivs_med and hid < hid_med:
+                    color, symbol = '#FF4500', 'triangle-up'
+                    quad = 'ALTO (Social)'
+                elif ivs < ivs_med and hid >= hid_med:
+                    color, symbol = '#FFD700', 'triangle-down'
+                    quad = 'ALTO (Hidro)'
+                else:
+                    color, symbol = '#1E90FF', 'circle'
+                    quad = 'MODERADO/BAIXO'
+
+                fig_matrix.add_trace(go.Scatter(
+                    x=[ivs],
+                    y=[hid],
+                    mode='markers',
+                    name=quad,
+                    marker=dict(size=14, color=color, symbol=symbol, line=dict(width=1, color='white')),
+                    text=row['nome'],
+                    hovertemplate='<b>%{text}</b><br>IVS: %{x:.1f}%<br>Risco Hidro: %{y:.1f}<br>Quadrante: ' + quad + '<extra></extra>',
+                    showlegend=False,
+                ))
+
+            # Linhas de mediana
+            fig_matrix.add_hline(y=hid_med, line_dash="dash", line_color="gray", opacity=0.5)
+            fig_matrix.add_vline(x=ivs_med, line_dash="dash", line_color="gray", opacity=0.5)
+
+            # Anotações dos quadrantes
+            fig_matrix.add_annotation(x=ivs_med*1.5, y=hid_med*1.5, text="🔴 CRÍTICO", showarrow=False, font=dict(size=12, color="#8B0000"))
+            fig_matrix.add_annotation(x=ivs_med*0.5, y=hid_med*1.5, text="🟠 ALTO (Hidro)", showarrow=False, font=dict(size=12, color="#FFD700"))
+            fig_matrix.add_annotation(x=ivs_med*1.5, y=hid_med*0.5, text="🟠 ALTO (Social)", showarrow=False, font=dict(size=12, color="#FF4500"))
+            fig_matrix.add_annotation(x=ivs_med*0.5, y=hid_med*0.5, text="🟢 BAIXO", showarrow=False, font=dict(size=12, color="#1E90FF"))
+
+            fig_matrix.update_layout(
+                get_asi_layout("Matriz de Risco: IVS Social × Risco Hidrológico", height=550),
+                xaxis_title="IVS Composto (%) — Vulnerabilidade Social",
+                yaxis_title="Risco Hidrológico (Score 0-100)",
+                showlegend=False,
+            )
+            st.plotly_chart(fig_matrix, use_container_width=True)
+
+            # Tabela de priorização
+            st.markdown("##### 📋 Priorização de Municípios (Top 20 Risco Composto)")
+            risk_df['risco_composto'] = (0.6 * risk_df['perc_vulnerabilidade_ivs'] + 0.4 * risk_df['risco_hidrologico']).round(1)
+            
+            # Classificação de prioridade
+            def class_prioridade(r):
+                if r >= 75:
+                    return "🔴 CRÍTICA"
+                elif r >= 60:
+                    return "🟠 ALTA"
+                elif r >= 40:
+                    return "🟡 MODERADA"
+                else:
+                    return "🟢 BAIXA"
+
+            risk_df['prioridade'] = risk_df['risco_composto'].apply(class_prioridade)
+
+            display_df = risk_df[['nome', 'regiao', 'perc_vulnerabilidade_ivs', 'classe_vulnerabilidade_ivs',
+                                  'twi', 'classe_risco_label', 'risco_hidrologico', 'risco_composto', 'prioridade']].copy()
+            display_df = display_df.sort_values('risco_composto', ascending=False).head(20)
+
+            st.dataframe(
+                display_df,
+                use_container_width=True,
+                column_config={
+                    'nome': 'Município',
+                    'regiao': 'Região',
+                    'perc_vulnerabilidade_ivs': st.column_config.NumberColumn('IVS (%)', format="%.1f"),
+                    'classe_vulnerabilidade_ivs': 'Classe IVS',
+                    'twi': st.column_config.NumberColumn('TWI', format="%.1f"),
+                    'classe_risco_label': 'Classe TWI',
+                    'risco_hidrologico': st.column_config.NumberColumn('Risco Hidro', format="%.1f"),
+                    'risco_composto': st.column_config.NumberColumn('Risco Composto', format="%.1f"),
+                    'prioridade': 'Prioridade',
+                },
+            )
+
+    # ==================== ABA 3: SÉRIE TEMPORAL UNIFICADA ====================
+    with tab3:
+        st.markdown("#### 📈 Série Temporal Unificada Multi-Fonte")
+        st.markdown("""
+        **Alinhamento temporal:** Dados de Open-Meteo, NASA POWER e IBGE (estático) 
+        sincronizados por data e município.
+        """)
+
+        col1, col2 = st.columns([1, 2])
+        with col1:
+            mun_ts = st.selectbox(
+                "Município",
+                merged['nome'].sort_values().tolist(),
+                key="ts_mun"
+            )
+            dias = st.slider("Dias de histórico", 7, 90, 30, key="ts_dias")
+
+        with col2:
+            st.markdown(f"**{mun_ts}** — Comparativo multi-fonte")
+
+        with st.spinner("Carregando séries temporais..."):
+            om_ts = fetch_precipitacao_pe_cached(mun_ts, days_back=dias)
+            np_ts = fetch_nasa_power_pe_cached(mun_ts)
+
+        if om_ts.success and np_ts.success:
+            df_om = om_ts.data
+            df_np = np_ts.data
+
+            # Merge por data
+            df_merged = df_om[['data', 'precipitacao_mm', 'temperatura_2m_media', 'temperatura_2m_max', 'temperatura_2m_min']].copy()
+            
+            # Adicionar variáveis NASA (merge por data mais próxima)
+            np_vars = df_np[['data', 'umidade_solo_superficial', 'umidade_solo_radicular', 
+                            'umidade_solo_perfil', 'rad_solar_todo_céu_kwh_m2_dia', 
+                            'vento_velocidade_10m', 'pressao_superficie_kpa']].copy()
+            
+            df_final = df_merged.merge(np_vars, on='data', how='outer').sort_values('data')
+
+            # Gráfico multi-eixo
+            fig = make_subplots(
+                rows=4, cols=1,
+                shared_xaxes=True,
+                subplot_titles=('Precipitação (mm)', 'Temperatura (°C)', 'Umidade Solo (%)', 'Radiação Solar / Vento / Pressão'),
+                vertical_spacing=0.05,
+                row_heights=[0.3, 0.25, 0.25, 0.2],
+            )
+
+            # Precipitação
+            fig.add_trace(go.Bar(
+                x=df_final['data'], y=df_final['precipitacao_mm'],
+                name='Precipitação', marker_color='#1E90FF', opacity=0.7
+            ), row=1, col=1)
+
+            # Temperatura
+            fig.add_trace(go.Scatter(
+                x=df_final['data'], y=df_final['temperatura_2m_max'],
+                name='Temp Máx', line=dict(color='#FF4500', width=1)
+            ), row=2, col=1)
+            fig.add_trace(go.Scatter(
+                x=df_final['data'], y=df_final['temperatura_2m_media'],
+                name='Temp Média', line=dict(color='#FFD700', width=2)
+            ), row=2, col=1)
+            fig.add_trace(go.Scatter(
+                x=df_final['data'], y=df_final['temperatura_2m_min'],
+                name='Temp Mín', line=dict(color='#1E90FF', width=1)
+            ), row=2, col=1)
+
+            # Umidade solo
+            fig.add_trace(go.Scatter(
+                x=df_final['data'], y=df_final['umidade_solo_superficial'],
+                name='Superficial', line=dict(color='#00BFFF', width=1)
+            ), row=3, col=1)
+            fig.add_trace(go.Scatter(
+                x=df_final['data'], y=df_final['umidade_solo_radicular'],
+                name='Radicular', line=dict(color='#32CD32', width=2)
+            ), row=3, col=1)
+            fig.add_trace(go.Scatter(
+                x=df_final['data'], y=df_final['umidade_solo_perfil'],
+                name='Perfil', line=dict(color='#8B4513', width=1)
+            ), row=3, col=1)
+
+            # Radiação + Vento + Pressão (eixo secundário)
+            fig.add_trace(go.Scatter(
+                x=df_final['data'], y=df_final['rad_solar_todo_céu_kwh_m2_dia'],
+                name='Rad Solar (kWh/m²)', line=dict(color='#FF8C00', width=2), yaxis='y4'
+            ), row=4, col=1)
+            fig.add_trace(go.Scatter(
+                x=df_final['data'], y=df_final['vento_velocidade_10m'] * 10,
+                name='Vento 10m (×10)', line=dict(color='#9370DB', width=1, dash='dot'), yaxis='y4'
+            ), row=4, col=1)
+            fig.add_trace(go.Scatter(
+                x=df_final['data'], y=df_final['pressao_superficie_kpa'] / 10,
+                name='Pressão (÷10)', line=dict(color='#696969', width=1, dash='dash'), yaxis='y4'
+            ), row=4, col=1)
+
+            fig.update_layout(
+                get_asi_layout(f"Série Temporal Unificada — {mun_ts} ({dias} dias)", height=800),
+                hovermode='x unified',
+            )
+            fig.update_yaxes(title_text="mm", row=1, col=1)
+            fig.update_yaxes(title_text="°C", row=2, col=1)
+            fig.update_yaxes(title_text="%", row=3, col=1)
+            fig.update_yaxes(title_text="Escala mista", row=4, col=1)
+
+            st.plotly_chart(fig, use_container_width=True)
+
+            # Estatísticas resumo
+            st.markdown("##### 📊 Estatísticas do Período")
+            col1, col2, col3, col4, col5 = st.columns(5)
+            col1.metric("🌧️ Precip Total", f"{df_final['precipitacao_mm'].sum():.1f} mm")
+            col2.metric("🌡️ Temp Média", f"{df_final['temperatura_2m_media'].mean():.1f} °C")
+            col3.metric("💧 Umidade Solo Média", f"{df_final['umidade_solo_radicular'].mean():.1f}%")
+            col4.metric("☀️ Rad Solar Média", f"{df_final['rad_solar_todo_céu_kwh_m2_dia'].mean():.2f} kWh/m²")
+            col5.metric("💨 Vento Médio", f"{df_final['vento_velocidade_10m'].mean():.1f} m/s")
+
+    # ==================== ABA 4: ALERTAS COMPOSTOS ====================
+    with tab4:
+        st.markdown("#### 🚨 Alertas Compostos Multi-Indicador")
+        st.markdown("""
+        **Sistema de alerta baseado em thresholds combinados:**
+        - **Alerta Hidrológico**: Precipitação > 50mm/dia OU Umidade solo > 90%
+        - **Alerta Social**: IVS CRÍTICO/ALTO + Precipitação alta
+        - **Alerta Composto**: TWI ALTO/CRÍTICO + Precipitação + IVS Alto
+        """)
+
+        # Buscar dados recentes para alertas
+        @st.cache_data(ttl=1800, show_spinner="Verificando alertas...")
+        def check_alertas():
+            from src.api.open_meteo import OpenMeteoClient
+            from src.api.nasa_power import NASA_POWER_Client
+            
+            om_client = OpenMeteoClient()
+            np_client = NASA_POWER_Client()
+            
+            # Verificar todos os 185 municípios (pode ser pesado - usa amostra de 30)
+            amostra = merged.groupby('regiao').head(6)['nome'].tolist()
+            alertas = []
+            
+            for m in amostra:
+                # Dados recentes (últimos 3 dias)
+                om_r = om_client.fetch_precipitation(m, days_back=3)
+                np_r = np_client.fetch_agrometeorologia(m)
+                
+                if not (om_r.success and np_r.success):
+                    continue
+                    
+                df_om = om_r.data
+                df_np = np_r.data
+                
+                # Últimos valores
+                precip_recente = df_om.tail(3)['precipitacao_mm'].max()
+                umidade_perfil = df_np.tail(3)['umidade_solo_perfil'].mean()
+                umidade_sup = df_np.tail(3)['umidade_solo_superficial'].mean()
+                
+                # Dados estáticos
+                mun_info = merged[merged['nome'] == m].iloc[0]
+                ivs = mun_info.get('perc_vulnerabilidade_ivs', 0)
+                twi = mun_info.get('twi', 0)
+                classe_twi = mun_info.get('classe_risco_cod', 'BAIXO')
+                classe_ivs = mun_info.get('classe_vulnerabilidade_ivs', 'BAIXA')
+                
+                # Regras de alerta
+                alertas_mun = []
+                
+                # Alerta Hidrológico
+                if precip_recente > 50:
+                    alertas_mun.append(("🔴 HIDROLÓGICO", f"Precipitação extrema: {precip_recente:.1f}mm"))
+                elif precip_recente > 30:
+                    alertas_mun.append(("🟠 HIDROLÓGICO", f"Precipitação alta: {precip_recente:.1f}mm"))
+                
+                if umidade_perfil > 90:
+                    alertas_mun.append(("🔴 SOLO", f"Saturação perfil: {umidade_perfil:.1f}%"))
+                elif umidade_perfil > 80:
+                    alertas_mun.append(("🟠 SOLO", f"Umidade alta perfil: {umidade_perfil:.1f}%"))
+                
+                if umidade_sup > 95:
+                    alertas_mun.append(("🔴 SUPERFÍCIE", f"Saturação superfície: {umidade_sup:.1f}%"))
+                
+                # Alerta Social-Hidrológico
+                if classe_ivs in ['CRITICA', 'ALTA'] and precip_recente > 20:
+                    alertas_mun.append(("🔴 COMPOSTO", f"IVS {classe_ivs} + Chuva {precip_recente:.1f}mm"))
+                
+                # Alerta Topográfico
+                if classe_twi in ['CRITICO', 'ALTO'] and precip_recente > 15:
+                    alertas_mun.append(("🟠 TOPOGRÁFICO", f"TWI {classe_twi} + Chuva {precip_recente:.1f}mm"))
+                
+                if alertas_mun:
+                    for nivel, msg in alertas_mun:
+                        alertas.append({
+                            'municipio': m,
+                            'regiao': mun_info.get('regiao', 'N/A'),
+                            'nivel': nivel,
+                            'mensagem': msg,
+                            'precip_max': round(precip_recente, 1),
+                            'umidade_perfil': round(umidade_perfil, 1),
+                            'umidade_superficial': round(umidade_sup, 1),
+                            'ivs': round(ivs, 1),
+                            'classe_ivs': classe_ivs,
+                            'twi': round(twi, 1),
+                            'classe_twi': classe_twi,
+                        })
+            
+            return pd.DataFrame(alertas)
+
+        alertas_df = check_alertas()
+
+        if not alertas_df.empty:
+            # Contadores
+            col1, col2, col3, col4 = st.columns(4)
+            col1.metric("🔴 Críticos", len(alertas_df[alertas_df['nivel'].str.contains('🔴')]))
+            col2.metric("🟠 Atenção", len(alertas_df[alertas_df['nivel'].str.contains('🟠')]))
+            col3.metric("🏙️ Municípios", alertas_df['municipio'].nunique())
+            col4.metric("📋 Total Alertas", len(alertas_df))
+
+            # Tabela de alertas
+            st.markdown("##### 📋 Alertas Ativos")
+            st.dataframe(
+                alertas_df.sort_values(['municipio', 'nivel']),
+                use_container_width=True,
+                column_config={
+                    'municipio': 'Município',
+                    'regiao': 'Região',
+                    'nivel': 'Nível',
+                    'mensagem': 'Descrição',
+                    'precip_max': st.column_config.NumberColumn('Precip Max (mm)', format="%.1f"),
+                    'umidade_perfil': st.column_config.NumberColumn('Umidade Perfil (%)', format="%.1f"),
+                    'umidade_superficial': st.column_config.NumberColumn('Umidade Sup (%)', format="%.1f"),
+                    'ivs': st.column_config.NumberColumn('IVS (%)', format="%.1f"),
+                    'classe_ivs': 'Classe IVS',
+                    'twi': st.column_config.NumberColumn('TWI', format="%.1f"),
+                    'classe_twi': 'Classe TWI',
+                },
+            )
+
+            # Resumo por município
+            st.markdown("##### 📍 Municípios com Alertas")
+            mun_alertas = alertas_df.groupby('municipio').agg(
+                n_alertas=('nivel', 'count'),
+                n_criticos=('nivel', lambda x: x.str.contains('🔴').sum()),
+                regiao=('regiao', 'first'),
+                ivs=('ivs', 'first'),
+                twi=('twi', 'first'),
+            ).sort_values(['n_criticos', 'n_alertas'], ascending=False)
+
+            st.dataframe(mun_alertas, use_container_width=True)
+        else:
+            st.success("✅ Nenhum alerta ativo nos municípios monitorados (amostra).")
+            st.info("Os alertas são baseados em: Precip > 30-50mm, Umidade solo > 80-90%, IVS Alto/Crítico + Chuva, TWI Alto/Crítico + Chuva.")
+
+
+# ════════════════════════════════════════════════════════════════════════════════
+# COMPONENTE DE CRÉDITOS E ATRIBUIÇÃO
+# ════════════════════════════════════════════════════════════════════════════════
+
+@analytics_error_boundary("Erro ao carregar créditos")
+def render_credits_panel() -> None:
+    """Renderiza painel de créditos e atribuições de dados no sidebar ou expander."""
+    with st.expander("📜 Créditos e Atribuições de Dados", expanded=False):
+        st.markdown("""
+        ### 📊 Provedores de Dados Utilizados
+        
+        **Dados Geoespaciais e Censitários Oficiais**
+        - **IBGE** — Instituto Brasileiro de Geografia e Estatística
+          - Malhas territoriais municipais (2024)
+          - API SIDRA: tabelas agregadas (população, saneamento, domicílios)
+          - **Microdados Censo 2022**: saneamento (D4-D9), rendimento, escolaridade
+          - FTP: `ftp.ibge.gov.br/Censos/Censo_Demografico_2022/`
+        - **CPRM** — Serviço Geológico do Brasil (geologia, risco geológico)
+        - **ANA** — Agência Nacional de Águas (hidrologia, Hidroweb)
+        - **APAC** — Agência Pernambucana de Águas e Clima (precipitação, alertas)
+        - **SEINFRA-PE** — Secretaria de Infraestrutura (hidrografia, drenagem)
+        - **Defesa Civil PE** — Ocorrências históricas (2010-2023)
+        - **Prefeitura do Cabo de Santo Agostinho** — Limites bairros, PDDU
+        
+        **Dados Socioeconômicos e Vulnerabilidade**
+        - **IPEA** — Instituto de Pesquisa Econômica Aplicada
+          - **Atlas Brasil**: IDHM, vulnerabilidade social, renda, educação, longevidade
+          - Dados Censo 2022 processados: renda per capita, anos de estudo, população vulnerável
+          - API: `https://www.ipea.gov.br/atlasbrasil/`
+        - **IBGE Censo 2022** — Setores censitários, vulnerabilidade social
+        
+        **Dados Meteorológicos e Agrometeorológicos**
+        - **NASA POWER** — MERRA-2 reanalysis (1981-presente)
+          - Precipitação, temperatura, umidade solo, radiação, vento
+          - **ET0 (Penman-Monteith FAO-56)** calculado localmente
+          - Balanço hídrico (P - ET0) e excedente hídrico acumulado
+        - **Open-Meteo** — Forecast 7d + histórico + ensemble (ECMWF, GFS, ICON)
+        - **INMET** — BDMEP (estações automáticas/convencionais validadas)
+          - Usado para calibração ET0 e validação precipitação
+          - API: `https://apitempo.inmet.gov.br/`
+        - **CEMADEN** — Rede 1.500+ estações pluviométricas tempo real
+          - Alertas geo-hidrológicos, validação alertas compostos
+          - API: `https://api.cemaden.gov.br/`
+        
+        **Dados de Sensoriamento Remoto**
+        - **NASA/USGS** — SRTM 30m DEM (topografia, TWI)
+        - **ESA/Copernicus** — Sentinel-1 SAR (inundação real), Sentinel-2, WorldCover
+        - **MapBiomas** — Coleção 8 (cobertura/uso solo 1985-2022, 30m)
+        - **JAXA/METI** — ALOS AW3D30 DSM 30m
+        - **CHIRPS/UCSB** — Precipitação quasi-global 0.05°
+        
+        **Validação**
+        - **Sentinel-1 SAR** — Extensão real de inundação
+        - **Defesa Civil PE** — Ocorrências consolidadas (2010-2023)
+        
+        ---
+        
+        ### 🛠️ Tecnologias Open Source
+        **Core**: Python 3.11+, Streamlit, Pandas/Polars, DuckDB, PyProj, Plotly, Folium
+        **WebGL**: React 18, Deck.gl 8.9+, MapLibre GL 4.7+, Vite 5, TypeScript 5.3+
+        **Qualidade**: Ruff, MyPy strict, Pandera, Pytest, OpenTelemetry
+        **Observabilidade**: Prometheus, Grafana, Tempo, Loki, Pyroscope
+        **Docs**: MkDocs Material, Mermaid
+        
+        ---
+        
+        ### 📄 Licenças
+        - **Código**: Apache License 2.0
+        - **Dados IBGE**: Domínio público / Uso livre com atribuição
+        - **Dados IPEA**: Dados abertos / Uso livre com atribuição
+        - **Dados NASA/ESA/JAXA**: Domínio público / Creative Commons
+        - **Dados INMET/CEMADEN/APAC**: Dados públicos governamentais
+        - **Open-Meteo**: CC-BY 4.0 (atribuição obrigatória)
+        
+        ---
+        
+        **ASI v3.1** — Atlas de Suscetibilidade a Inundações  
+        Desenvolvido por **Lúcio Lima** (FACEP) sob orientação do **Dr. Renilson Ramos**  
+        GitHub: [@LuciolLima](https://github.com/LuciolLima)
+        """)
+        
+        # Botão para abrir créditos completos
+        if st.button("📄 Ver arquivo completo (docs/credits.md)", use_container_width=True):
+            st.info("Arquivo completo em: `docs/credits.md`")
 
 
 # ════════════════════════════════════════════════════════════════════════════════
@@ -828,6 +1633,8 @@ __all__ = [
     'plot_ibge_sidra_vulnerability',
     # Hub
     'render_api_hub_dashboard',
+    # Credits
+    'render_credits_panel',
     # Utils
     'get_asi_layout',
     'apply_asi_style',

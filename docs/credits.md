@@ -73,7 +73,29 @@
 - **JAXA / METI** — ALOS AW3D30 DSM 30m
 - **CHIRPS / UCSB** — Precipitação quasi-global 0.05°
 
-### Dados de Validação
+### Dados Socioeconômicos e Vulnerabilidade
+- **IPEA** — Instituto de Pesquisa Econômica Aplicada
+  - **Atlas Brasil** — Índices de desenvolvimento humano municipal (IDHM), vulnerabilidade social, renda, educação, longevidade
+  - Dados do Censo 2022 processados: renda domiciliar per capita, anos de estudo, população vulnerável
+  - API: https://www.ipea.gov.br/atlasbrasil/
+  - Licença: Dados abertos — uso livre com atribuição
+- **IBGE** — Microdados do Censo Demográfico 2022
+  - Domícilios: saneamento, água, esgoto, lixo (variáveis D4-D9)
+  - Responsáveis: rendimento, escolaridade, cor/raça
+  - Disponíveis via FTP: ftp.ibge.gov.br/Censos/Censo_Demografico_2022/
+  - Licença: Dados públicos — uso livre com atribuição
+
+### Dados de Validação Hidrológica
+- **INMET** — Instituto Nacional de Meteorologia
+  - Estações automáticas e convencionais (precipitação, temperatura, umidade, vento)
+  - BDMEP (Banco de Dados Meteorológicos) — séries históricas validadas
+  - API: https://apitempo.inmet.gov.br/
+  - Usado para calibração ET0 (Penman-Monteith) e validação precipitação
+- **CEMADEN** — Centro Nacional de Monitoramento e Alertas de Desastres Naturais
+  - Estações pluviométricas em tempo real (rede 1.500+ estações)
+  - Alertas de risco geo-hidrológico
+  - API: https://api.cemaden.gov.br/
+  - Usado para validação alertas compostos e precipitação extrema
 - **Sentinel-1 SAR** (ESA/Copernicus) — Extensão real de inundação
 - **IBGE Censo 2022** — Setores censitários, vulnerabilidade social
 - **Defesa Civil PE** — Ocorrências consolidadas (2010-2023)

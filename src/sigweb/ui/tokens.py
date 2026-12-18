@@ -23,6 +23,7 @@ class ColorTokens:
     data_viz: list[str] = field(default_factory=list)
 
     def __post_init__(self) -> None:
+        """Inicializa brand colors se não fornecido."""
         if not self.brand:
             object.__setattr__(self, "brand", {
                 "50": "#e8f4fd",
@@ -83,6 +84,7 @@ class TypographyTokens:
     weight: dict[str, int] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
+        """Inicializa font_family se não fornecido."""
         if not self.font_family:
             object.__setattr__(self, "font_family", {
                 "sans": "'IBM Plex Sans', system-ui, -apple-system, sans-serif",
@@ -185,5 +187,5 @@ def get_token(path: str) -> str | int | list[Any]:
     for key in keys:
         value = getattr(value, key) if hasattr(value, key) else value.get(key)
         if value is None:
-            raise KeyError(f"Token not found: {path}")
+            raise KeyError("Token not found: " + path)
     return value

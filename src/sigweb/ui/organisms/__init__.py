@@ -148,6 +148,7 @@ def report_drawer(
     """Drawer slide-over para relatórios/inspeção lateral.
 
     Args:
+    ----
         title: Título do drawer
         open: Se está aberto
         width: Largura (desktop). Mobile = 100% bottom sheet
@@ -303,6 +304,7 @@ def map_panel(
     """Wrapper para mapa Deck.gl com inspector lateral.
 
     Args:
+    ----
         twi_df: DataFrame com dados TWI
         conf: Config do sidebar
         highlight_point: Ponto destacado (lat/lon)

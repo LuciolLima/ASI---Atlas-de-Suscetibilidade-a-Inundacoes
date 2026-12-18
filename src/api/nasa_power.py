@@ -4,8 +4,11 @@ Versão: 2.0 — Dados agrometeorológicos completos MERRA-2 com rate limiting, 
 
 from __future__ import annotations
 
+import json
 import logging
+import numpy as np
 from datetime import date, timedelta
+from pathlib import Path
 from typing import Any
 
 import pandas as pd
@@ -14,6 +17,64 @@ from src.api.base import APIClient, APIConfig, APIResponse, streamlit_cache_data
 from src.api.schemas import NasaPowerRecordSchema, validate_or_warn
 
 logger = logging.getLogger(__name__)
+
+# ════════════════════════════════════════════════════════════════════════════════
+# COORDENADAS DOS 185 MUNICÍPIOS DE PE (carregado de arquivo JSON compartilhado)
+# ════════════════════════════════════════════════════════════════════════════════
+
+def _load_municipios_pe_coordenadas() -> dict[str, dict]:
+    """Carrega coordenadas dos 185 municípios de PE do arquivo JSON."""
+    caminho = Path(__file__).parent / "municipios_pe_coordenadas.json"
+    try:
+        with open(caminho, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        logger.warning(f"Arquivo de coordenadas não encontrado: {caminho}")
+        return {}
+    except json.JSONDecodeError as e:
+        logger.error(f"Erro ao decodificar JSON de coordenadas: {e}")
+        return {}
+
+
+_PE_MUNICIPIOS_COORDENADAS = _load_municipios_pe_coordenadas()
+
+
+def get_pe_municipios_coordenadas() -> dict[str, dict]:
+    """Retorna dicionário com coordenadas de todos os 185 municípios de PE.
+    
+    Chaves: nome do município em maiúsculo com underscore
+    Valores: dict com 'lat', 'lon', 'codigo_ibge', 'nome'
+    """
+    result = {}
+    for cod, info in _PE_MUNICIPIOS_COORDENADAS.items():
+        chave = info["nome"].upper().replace(" ", "_").replace("-", "_").replace("'", "").replace("Ç", "C").replace("Ã", "A").replace("Õ", "O").replace("Á", "A").replace("É", "E").replace("Í", "I").replace("Ó", "O").replace("Ú", "U").replace("Â", "A").replace("Ê", "E").replace("Ô", "O")
+        result[chave] = {
+            "lat": info["lat"],
+            "lon": info["lon"],
+            "codigo_ibge": int(cod),
+            "nome": info["nome"],
+        }
+    return result
+
+
+def get_pe_municipio_coordenadas(nome_ou_codigo: str | int) -> tuple[float, float] | None:
+    """Retorna (lat, lon) para um município de PE por nome ou código IBGE."""
+    if isinstance(nome_ou_codigo, int) or (isinstance(nome_ou_codigo, str) and nome_ou_codigo.isdigit()):
+        info = _PE_MUNICIPIOS_COORDENADAS.get(str(nome_ou_codigo))
+        if info:
+            return (info["lat"], info["lon"])
+    
+    chave = str(nome_ou_codigo).upper().replace(" ", "_").replace("-", "_").replace("'", "").replace("Ç", "C").replace("Ã", "A").replace("Õ", "O").replace("Á", "A").replace("É", "E").replace("Í", "I").replace("Ó", "O").replace("Ú", "U").replace("Â", "A").replace("Ê", "E").replace("Ô", "O")
+    coords = get_pe_municipios_coordenadas().get(chave)
+    if coords:
+        return (coords["lat"], coords["lon"])
+    
+    return None
+
+
+# Estações de referência para PE - COMPATIBILIDADE
+# Mantido para não quebrar código existente; usa as coordenadas do arquivo JSON
+PE_STATIONS = get_pe_municipios_coordenadas()
 
 # ════════════════════════════════════════════════════════════════════════════════
 # CONFIGURAÇÃO NASA POWER
@@ -143,11 +204,111 @@ NASA_POWER_METADATA = {
         "Umidade (RH2M, QV2M)",
         "Precipitação corrigida (PRECTOTCORR)",
         "Umidade solo (GWETTOP, GWETROOT, GWETPROF)",
-        "Evapotranspiração (EVAP)",
+        "Evapotranspiração de referência ET0 (Penman-Monteith FAO-56)",
+        "Balanço hídrico diário (P - ET0)",
+        "Excedente hídrico acumulado",
         "Vento (WS10M, WS50M, WD10M, WD50M, max/min)",
         "Pressão superfície (PS)",
     ],
 }
+
+
+def _calcular_et0_penman_monteith(
+    t2m: float | None,
+    t2m_max: float | None,
+    t2m_min: float | None,
+    rh2m: float | None,
+    ws10m: float | None,
+    rs: float | None,  # Radiação solar em kWh/m²/dia
+    ps: float | None,  # Pressão em kPa
+    lat: float,
+    doy: int,
+) -> float | None:
+    """Calcula ET0 (Evapotranspiração de Referência) pelo método FAO-56 Penman-Monteith.
+    
+    ET0 = (0.408 * Δ * (Rn - G) + γ * (900/(T+273)) * u2 * (es - ea)) / (Δ + γ * (1 + 0.34 * u2))
+    
+    Onde:
+    - Δ: inclinação da curva de pressão de vapor (kPa/°C)
+    - Rn: radiação líquida (MJ/m²/dia)
+    - G: fluxo de calor no solo (≈0 para dia)
+    - γ: constante psicrométrica (kPa/°C)
+    - u2: velocidade do vento a 2m (m/s)
+    - es: pressão de vapor de saturação (kPa)
+    - ea: pressão de vapor atual (kPa)
+    - T: temperatura média do ar (°C)
+    """
+    # Verifica se tem todos os parâmetros necessários
+    if any(v is None for v in [t2m, t2m_max, t2m_min, rh2m, ws10m, rs, ps]):
+        return None
+    
+    try:
+        # Constantes
+        lat_rad = np.deg2rad(lat)
+        T = t2m  # °C
+        T_max = t2m_max
+        T_min = t2m_min
+        RH = rh2m  # %
+        u2 = ws10m * 0.748  # Converte vento 10m para 2m (FAO-56)
+        Rs = rs * 3.6  # Converte kWh/m²/dia para MJ/m²/dia
+        P = ps  # kPa
+        
+        # 1. Pressão de vapor de saturação (es) - média de max e min
+        es_max = 0.6108 * np.exp(17.27 * T_max / (T_max + 237.3))
+        es_min = 0.6108 * np.exp(17.27 * T_min / (T_min + 237.3))
+        es = (es_max + es_min) / 2  # kPa
+        
+        # 2. Pressão de vapor atual (ea)
+        ea = es * (RH / 100)  # kPa
+        
+        # 3. Inclinação da curva de pressão de vapor (Δ)
+        delta = 4098 * es / (T + 237.3) ** 2  # kPa/°C
+        
+        # 4. Constante psicrométrica (γ)
+        gamma = 0.000665 * P  # kPa/°C
+        
+        # 5. Radiação extraterrestre (Ra) - MJ/m²/dia
+        dr = 1 + 0.033 * np.cos(2 * np.pi * doy / 365)  # Distância relativa Terra-Sol
+        delta_sol = 0.409 * np.sin(2 * np.pi * doy / 365 - 1.39)  # Declinação solar (rad)
+        ws = np.arccos(-np.tan(lat_rad) * np.tan(delta_sol))  # Ângulo pôr do sol (rad)
+        Ra = (24 * 60 / np.pi) * 0.0820 * dr * (
+            ws * np.sin(lat_rad) * np.sin(delta_sol) + 
+            np.cos(lat_rad) * np.cos(delta_sol) * np.sin(ws)
+        )  # MJ/m²/dia
+        
+        # 6. Radiação de onda curta líquida (Rns) = (1 - α) * Rs
+        albedo = 0.23  # Albedo cultura referência (grama)
+        Rns = (1 - albedo) * Rs  # MJ/m²/dia
+        
+        # 7. Radiação de onda longa líquida (Rnl)
+        # Rnl = σ * (T_max^4 + T_min^4)/2 * (0.34 - 0.14*sqrt(ea)) * (1.35*Rs/Rso - 0.35)
+        # Rso = (0.75 + 2e-5 * z) * Ra  (z ≈ 0 para nível do mar aproximado)
+        Rso = 0.75 * Ra
+        if Rso > 0:
+            Rs_Rso = min(Rs / Rso, 1.0)
+        else:
+            Rs_Rso = 0
+        Rnl = 4.903e-9 * ((T_max + 273.16)**4 + (T_min + 273.16)**4) / 2 * \
+              (0.34 - 0.14 * np.sqrt(ea)) * (1.35 * Rs_Rso - 0.35)  # MJ/m²/dia
+        
+        # 8. Radiação líquida (Rn)
+        Rn = Rns - Rnl  # MJ/m²/dia
+        
+        # 9. Fluxo de calor no solo (G) ≈ 0 para passo diário
+        G = 0
+        
+        # 10. ET0 Penman-Monteith
+        num = 0.408 * delta * (Rn - G) + gamma * (900 / (T + 273)) * u2 * (es - ea)
+        den = delta + gamma * (1 + 0.34 * u2)
+        
+        if den > 0:
+            et0 = num / den  # mm/dia
+            return round(max(0, et0), 2)
+        else:
+            return None
+            
+    except Exception:
+        return None
 
 
 # ════════════════════════════════════════════════════════════════════════════════
@@ -193,13 +354,19 @@ class NASA_POWER_Client(APIClient):
         self,
         latitude: float,
         longitude: float,
-        start_date: str,
-        end_date: str,
+        start_date: str | None = None,
+        end_date: str | None = None,
         parameters: list[str] | None = None,
     ) -> APIResponse:
         """Requisição bruta para NASA POWER."""
         if parameters is None:
             parameters = DEFAULT_PARAMS
+
+        # Converte para string YYYYMMDD se for date/datetime
+        def to_yyyymmdd(d):
+            if hasattr(d, 'strftime'):
+                return d.strftime("%Y%m%d")
+            return str(d).replace("-", "")
 
         # NASA POWER usa datas no formato YYYYMMDD
         params = {
@@ -207,8 +374,8 @@ class NASA_POWER_Client(APIClient):
             "community": "AG",
             "longitude": longitude,
             "latitude": latitude,
-            "start": start_date.replace("-", ""),
-            "end": end_date.replace("-", ""),
+            "start": to_yyyymmdd(start_date),
+            "end": to_yyyymmdd(end_date),
             "format": "JSON",
         }
 
@@ -221,14 +388,18 @@ class NASA_POWER_Client(APIClient):
         end_date: str | None = None,
         parameters: list[str] | None = None,
     ) -> APIResponse:
-        """Busca dados agrometeorológicos para uma estação."""
-        if station_name not in PE_STATIONS:
-            return APIResponse(
-                success=False,
-                error=f"Estação desconhecida: {station_name}. Disponíveis: {list(PE_STATIONS.keys())}",
-            )
+        """Busca dados agrometeorológicos para um município de PE."""
+        coords = get_pe_municipio_coordenadas(station_name)
+        if coords is None:
+            if station_name in PE_STATIONS:
+                coords = (PE_STATIONS[station_name]["lat"], PE_STATIONS[station_name]["lon"])
+            else:
+                return APIResponse(
+                    success=False,
+                    error=f"Município desconhecido: {station_name}. Use um dos 185 municípios de PE.",
+                )
 
-        coords = PE_STATIONS[station_name]
+        lat, lon = coords
 
         # Datas padrão: últimos 30 dias se não especificado
         if end_date is None:
@@ -237,8 +408,8 @@ class NASA_POWER_Client(APIClient):
             start_date = end_date - timedelta(days=30)
 
         resp = self._fetch_raw(
-            latitude=coords["lat"],
-            longitude=coords["lon"],
+            latitude=lat,
+            longitude=lon,
             start_date=start_date,
             end_date=end_date,
             parameters=parameters,
@@ -247,7 +418,13 @@ class NASA_POWER_Client(APIClient):
         if not resp.success:
             return resp
 
-        return self._transform_raw_to_df(resp, station_name, coords)
+        nome_exibicao = station_name
+        if isinstance(station_name, str) and station_name.isdigit():
+            info = _PE_MUNICIPIOS_COORDENADAS.get(station_name)
+            if info:
+                nome_exibicao = info["nome"]
+
+        return self._transform_raw_to_df(resp, nome_exibicao, {"lat": lat, "lon": lon})
 
     def fetch_historico_completo(
         self,
@@ -256,13 +433,17 @@ class NASA_POWER_Client(APIClient):
         parameters: list[str] | None = None,
     ) -> APIResponse:
         """Busca histórico completo (últimos N anos) - divide em chunks de 20 parâmetros."""
-        if station_name not in PE_STATIONS:
-            return APIResponse(
-                success=False,
-                error=f"Estação desconhecida: {station_name}",
-            )
+        coords = get_pe_municipio_coordenadas(station_name)
+        if coords is None:
+            if station_name in PE_STATIONS:
+                coords = (PE_STATIONS[station_name]["lat"], PE_STATIONS[station_name]["lon"])
+            else:
+                return APIResponse(
+                    success=False,
+                    error=f"Município desconhecido: {station_name}. Use um dos 185 municípios de PE.",
+                )
 
-        coords = PE_STATIONS[station_name]
+        lat, lon = coords
         end_date = date.today() - timedelta(days=2)
         start_date = end_date - timedelta(days=years_back * 365)
 
@@ -278,8 +459,8 @@ class NASA_POWER_Client(APIClient):
             logger.info(f"[nasa_power] Buscando chunk {i//max_params_per_request + 1}/{(len(params_to_use)-1)//max_params_per_request + 1} ({len(chunk)} parâmetros)")
 
             resp = self._fetch_raw(
-                latitude=coords["lat"],
-                longitude=coords["lon"],
+                latitude=lat,
+                longitude=lon,
                 start_date=start_date.isoformat().replace("-", ""),
                 end_date=end_date.isoformat().replace("-", ""),
                 parameters=chunk,
@@ -289,7 +470,7 @@ class NASA_POWER_Client(APIClient):
                 errors.append(f"Chunk {i//max_params_per_request + 1}: {resp.error}")
                 continue
 
-            df_chunk = self._transform_raw_to_df(resp, station_name, coords, janela="historico", only_fetched_cols=True)
+            df_chunk = self._transform_raw_to_df(resp, station_name, {"lat": lat, "lon": lon}, janela="historico", only_fetched_cols=True)
             if df_chunk.success and df_chunk.data is not None and not df_chunk.data.empty:
                 all_data.append(df_chunk.data)
 
@@ -308,7 +489,13 @@ class NASA_POWER_Client(APIClient):
         for df in all_data[1:]:
             combined = combined.merge(df, on=["estacao", "latitude", "longitude", "data", "janela"], how="outer")
 
-        combined = validate_or_warn(combined, NasaPowerRecordSchema, f"nasa_power_all_{station_name}")
+        nome_exibicao = station_name
+        if isinstance(station_name, str) and station_name.isdigit():
+            info = _PE_MUNICIPIOS_COORDENADAS.get(station_name)
+            if info:
+                nome_exibicao = info["nome"]
+
+        combined = validate_or_warn(combined, NasaPowerRecordSchema, f"nasa_power_all_{nome_exibicao}")
 
         return APIResponse(
             success=True,
@@ -327,6 +514,7 @@ class NASA_POWER_Client(APIClient):
         """Transforma resposta JSON da NASA POWER em DataFrame validado.
         
         Args:
+        ----
             only_fetched_cols: Se True, retorna apenas as colunas que vieram na resposta
                               (útil para merge de chunks). Se False, completa com todas
                               colunas do schema (padrão).
@@ -391,9 +579,46 @@ class NASA_POWER_Client(APIClient):
                     record["indice_saturacao"] = None
                     record["classe_saturacao"] = "SEM DADOS"
 
+                # Calcula ET0 (Evapotranspiração de Referência) - FAO-56 Penman-Monteith
+                # Requer: T2M, T2M_MAX, T2M_MIN, RH2M, WS10M, ALLSKY_SFC_SW_DWN, PS
+                et0 = _calcular_et0_penman_monteith(
+                    t2m=record.get("t2m_media"),
+                    t2m_max=record.get("t2m_max"),
+                    t2m_min=record.get("t2m_min"),
+                    rh2m=record.get("rh2m"),
+                    ws10m=record.get("vento_velocidade_10m"),
+                    rs=record.get("rad_solar_todo_céu_kwh_m2_dia"),
+                    ps=record.get("pressao_superficie_kpa"),
+                    lat=coords["lat"],
+                    doy=pd.to_datetime(date_str, format="%Y%m%d").dayofyear,
+                )
+                record["et0_mm"] = et0
+
+                # Calcula balanço hídrico diário: P - ET0
+                precip = record.get("precipitacao_mm")
+                if precip is not None and et0 is not None:
+                    record["balanco_hidrico_diario_mm"] = round(precip - et0, 2)
+                else:
+                    record["balanco_hidrico_diario_mm"] = None
+
+                # Excedente hídrico acumulado (somatório positivo de P - ET0)
+                # Será calculado depois no DataFrame completo
+
                 records.append(record)
 
             df = pd.DataFrame(records)
+
+            # Calcula excedente hídrico acumulado (rolling sum de dias com balanço positivo)
+            if "balanco_hidrico_diario_mm" in df.columns:
+                df["excedente_hidrico_acumulado_mm"] = (
+                    df["balanco_hidrico_diario_mm"]
+                    .where(df["balanco_hidrico_diario_mm"] > 0, 0)
+                    .expanding()
+                    .sum()
+                    .round(2)
+                )
+            else:
+                df["excedente_hidrico_acumulado_mm"] = None
 
             # Garante todas as colunas do schema apenas se não estiver no modo "only_fetched_cols"
             if not only_fetched_cols:
@@ -433,9 +658,17 @@ class NASA_POWER_Client(APIClient):
         days_back: int = 30,
         parameters: list[str] | None = None,
     ) -> APIResponse:
-        """Busca dados de múltiplas estações sequencialmente."""
+        """Busca dados de múltiplos municípios sequencialmente.
+        
+        Args:
+            station_names: Lista de nomes de municípios ou códigos IBGE. Se None, usa os 10 primeiros municípios de PE.
+            days_back: Dias de histórico
+            parameters: Parâmetros customizados
+        """
         if station_names is None:
-            station_names = list(PE_STATIONS.keys())[:5]
+            # Por padrão, usa os 10 primeiros municípios (ordenados alfabeticamente)
+            todos = get_pe_municipios_coordenadas()
+            station_names = sorted(todos.keys())[:10]
 
         end_date = date.today() - timedelta(days=1)
         start_date = end_date - timedelta(days=days_back)
@@ -444,7 +677,7 @@ class NASA_POWER_Client(APIClient):
         errors = []
 
         for i, station in enumerate(station_names):
-            logger.info(f"[nasa_power] Buscando estação {i+1}/{len(station_names)}: {station}")
+            logger.info(f"[nasa_power] Buscando município {i+1}/{len(station_names)}: {station}")
             resp = self.fetch_agrometeorologia(
                 station_name=station,
                 start_date=start_date.isoformat(),
@@ -459,12 +692,12 @@ class NASA_POWER_Client(APIClient):
 
             if i < len(station_names) - 1:
                 import time
-                time.sleep(1.0)  # Pausa extra entre estações
+                time.sleep(1.0)  # Pausa extra entre municípios
 
         if not all_data:
             return APIResponse(
                 success=False,
-                error=f"Todas as estações falharam: {errors}",
+                error=f"Todos os municípios falharam: {errors}",
             )
 
         combined_df = pd.concat(all_data, ignore_index=True)

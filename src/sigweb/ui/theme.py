@@ -31,7 +31,7 @@ def _generate_css_variables(tokens: dict, theme: Literal["dark", "light"] = "dar
         # Dark theme (default) - usa tokens semantic
         color_tokens: ColorTokens = tokens["color"]  # type: ignore[assignment]
         for key, value in color_tokens.semantic.items():
-            if key.startswith("bg-") or key.startswith("border") or key.startswith("text-"):
+            if key.startswith(("bg-", "border", "text-")):
                 css_lines.append(f"  --asi-{key.replace('_', '-')}: {value};")
 
     # Brand colors (same both themes)

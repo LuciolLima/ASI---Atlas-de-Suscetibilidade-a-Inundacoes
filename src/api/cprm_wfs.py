@@ -102,12 +102,14 @@ class CPRM_WFS_Client:
         """Busca features de uma camada WFS.
 
         Args:
+        ----
             layer_key: Chave da camada (ex: 'geologia_250k')
             bbox: Bounding box (minx, miny, maxx, maxy) em EPSG:4326
             cql_filter: Filtro CQL (ex: "ESTADO = 'PE'")
             max_features: Limite máximo de features
 
         Returns:
+        -------
             GeoDataFrame ou None se erro
 
         """
@@ -184,10 +186,12 @@ def enriquecer_twi_com_geologia(
     """Enriquece grade TWI com variáveis geológicas da CPRM.
 
     Args:
+    ----
         twi_gdf: GeoDataFrame com grade TWI (pontos com geometria Point)
         client: Cliente CPRM WFS (opcional, cria novo se None)
 
     Returns:
+    -------
         GeoDataFrame enriquecido com colunas geológicas
 
     """

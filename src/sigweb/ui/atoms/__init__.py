@@ -27,6 +27,7 @@ def asi_button(
     """Botão estilizado com design tokens ASI.
 
     Args:
+    ----
         label: Texto do botão
         key: Chave única Streamlit
         variant: primary|ghost|danger|success

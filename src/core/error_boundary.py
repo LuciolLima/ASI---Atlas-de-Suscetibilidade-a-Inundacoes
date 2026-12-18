@@ -57,6 +57,7 @@ def error_boundary(
     """Context manager para error boundary isolado.
     
     Args:
+    ----
         name: Nome identificador do boundary (ex: "map", "analytics", "inspector")
         config: Configuração customizada
         fallback_ui: Função opcional para renderizar UI de fallback customizada

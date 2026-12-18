@@ -1,5 +1,6 @@
-"""SISTEMA ASI - ANALYTICS
-Versão: 2.8 — Ranking de Bairros, Precipitação e Dispersão Aprimorada
+"""SISTEMA ASI - ANALYTICS.
+
+Versão: 2.8 — Ranking de Bairros, Precipitação e Dispersão Aprimorada.
 """
 
 import pandas as pd
@@ -39,11 +40,25 @@ _CORES_SATURACAO = {
 #  DASHBOARD GEOESTATÍSTICO AVANÇADO — v2.8
 # ════════════════════════════════════════════════════════════════════════════════
 
-def render_advanced_dashboard(df, conf, df_precipitacao=None):
+def render_advanced_dashboard(
+    df: pd.DataFrame,
+    conf: dict,
+    df_precipitacao: pd.DataFrame | None = None,
+) -> None:
+    """Renderiza dashboard geoestatístico avançado.
+
+    Args:
+        df: DataFrame com dados TWI e classes de risco.
+        conf: Configuração do mapa (estilo, camadas ativas).
+        df_precipitacao: DataFrame opcional com dados de precipitação.
+    """
+
+    # Verifica se há dados suficientes
     if df.empty:
         st.info("Aguardando carregamento de dados espaciais.")
         return
 
+    _ = df_precipitacao  # unused - kept for API compatibility
     st.markdown("### Análise Geoestatística de Área")
 
     tab1, tab2, tab3 = st.tabs([
@@ -139,9 +154,12 @@ def render_advanced_dashboard(df, conf, df_precipitacao=None):
 #  RANKING DE RISCO POR BAIRRO — v2.8
 # ════════════════════════════════════════════════════════════════════════════════
 
-def render_ranking_bairros(df_ranking, conf):
+def render_ranking_bairros(df_ranking: pd.DataFrame | None, conf: dict) -> None:
     """Exibe o ranking de Índice de Risco Agregado (IRA) por bairro.
-    df_ranking vem de data_loader.calcular_indice_risco_bairro()
+
+    Args:
+        df_ranking: DataFrame com ranking calculado por data_loader.calcular_indice_risco_bairro().
+        conf: Configuração do mapa (estilo, camadas ativas).
     """
     if df_ranking is None or df_ranking.empty:
         st.info("Dados insuficientes para gerar o ranking de bairros.")
@@ -225,9 +243,12 @@ def render_ranking_bairros(df_ranking, conf):
 #  PRECIPITAÇÃO HISTÓRICA — v2.8
 # ════════════════════════════════════════════════════════════════════════════════
 
-def render_precipitacao_dashboard(df_precip, conf):
+def render_precipitacao_dashboard(df_precip: pd.DataFrame | None, conf: dict) -> None:
     """Painel de série histórica de precipitação (dados APAC).
-    df_precip vem de data_loader.load_precipitacao()
+
+    Args:
+        df_precip: DataFrame com dados de precipitação do data_loader.load_precipitacao().
+        conf: Configuração do mapa (estilo, camadas ativas).
     """
     if df_precip is None or df_precip.empty:
         st.info(
@@ -278,8 +299,13 @@ def render_precipitacao_dashboard(df_precip, conf):
 #  DEFESA CIVIL PE — DASHBOARD — v2.8
 # ════════════════════════════════════════════════════════════════════════════════
 
-def render_defesa_civil_dashboard(df_dc, conf):
-    """Painel Defesa Civil PE 2024-2026 — Danos humanos e materiais por município."""
+def render_defesa_civil_dashboard(df_dc: pd.DataFrame | None, conf: dict) -> None:
+    """Painel Defesa Civil PE 2024-2026 — Danos humanos e materiais por município.
+
+    Args:
+        df_dc: DataFrame com dados consolidados da Defesa Civil.
+        conf: Configuração do mapa (estilo, camadas ativas).
+    """
     if df_dc is None or df_dc.empty:
         st.info(
             "Dados da Defesa Civil não disponíveis. "
@@ -357,8 +383,12 @@ def render_defesa_civil_dashboard(df_dc, conf):
 #  CORRELAÇÃO CRUZADA TWI × DEFESA CIVIL — v2.9
 # ════════════════════════════════════════════════════════════════════════════════
 
-def render_correlacao_dashboard(df_corr, conf):
-    """Painel de Correlação cruzada entre datasets df_corr vem de data_loader.correlacionar_datasets()
+def render_correlacao_dashboard(df_corr: pd.DataFrame | None, conf: dict) -> None:
+    """Painel de Correlação cruzada entre datasets TWI e Defesa Civil.
+
+    Args:
+        df_corr: DataFrame correlacionado do data_loader.correlacionar_datasets().
+        conf: Configuração do mapa (estilo, camadas ativas).
     """
     if df_corr is None or df_corr.empty:
         st.info(

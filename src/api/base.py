@@ -1,5 +1,6 @@
-"""SISTEMA ASI — BASE PARA CLIENTES DE API EXTERNA
-Versão: 1.0 — Arquitetura unificada com retry, rate limiting, cache e health checks
+"""SISTEMA ASI — BASE PARA CLIENTES DE API EXTERNA.
+
+Versão: 1.0 — Arquitetura unificada com retry, rate limiting, cache e health checks.
 """
 
 from __future__ import annotations
@@ -19,7 +20,10 @@ import streamlit as st
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-T = TypeVar('T')
+if False:
+    from collections.abc import Callable
+
+T = TypeVar("T")
 
 logger = logging.getLogger(__name__)
 
@@ -98,7 +102,9 @@ class RateLimiter:
 class APIClient(ABC):
     """Classe base abstrata para clientes de API externas."""
 
-    def __init__(self, config: APIConfig):
+    _HTTP_OK = 200
+
+    def __init__(self, config: APIConfig) -> None:
         self.config = config
         self._session = self._create_session()
         self._rate_limiter = RateLimiter(config.rate_limit_rps, config.rate_limit_rpm)
@@ -154,7 +160,9 @@ class APIClient(ABC):
         if use_cache and method == "GET":
             cached = self._get_from_cache(cache_key)
             if cached is not None:
-                logger.debug(f"[{self.config.name}] Cache hit: {cache_key} [{correlation_id}]")
+                logger.debug(
+                    f"[{self.config.name}] Cache hit: {cache_key} [{correlation_id}]"
+                )
                 return APIResponse(
                     success=True,
                     data=cached,
@@ -165,11 +173,8 @@ class APIClient(ABC):
         # Rate limiting
         self._rate_limiter.acquire()
 
-        base = self.config.base_url.rstrip('/')
-        if endpoint:
-            url = f"{base}/{endpoint.lstrip('/')}"
-        else:
-            url = base
+        base = self.config.base_url.rstrip("/")
+        url = f"{base}/{endpoint.lstrip('/')}" if endpoint else base
         start_time = time.monotonic()
 
         try:
@@ -186,9 +191,12 @@ class APIClient(ABC):
             response_time_ms = (time.monotonic() - start_time) * 1000
 
             # Log response info
-            logger.debug(f"[{self.config.name}] Response status: {response.status_code}, time: {response_time_ms:.1f}ms [{correlation_id}]")
+            logger.debug(
+                f"[{self.config.name}] Response status: {response.status_code}, "
+                f"time: {response_time_ms:.1f}ms [{correlation_id}]"
+            )
 
-            if response.status_code == 200:
+            if response.status_code == self._HTTP_OK:
                 try:
                     data = response.json()
                     # Verifica se a resposta indica erro (algumas APIs retornam 200 com erro no body)
@@ -277,12 +285,40 @@ class APIClient(ABC):
                 correlation_id=correlation_id,
             )
 
-    def get(self, endpoint: str, params: dict[str, Any] | None = None, use_cache: bool = True) -> APIResponse:
-        """GET request com cache."""
+    def get(
+        self,
+        endpoint: str,
+        params: dict[str, Any] | None = None,
+        use_cache: bool = True,
+    ) -> APIResponse:
+        """GET request com cache.
+
+        Args:
+            endpoint: Endpoint da API.
+            params: Parâmetros de query string.
+            use_cache: Se deve usar cache (padrão True).
+
+        Returns:
+            APIResponse com resultado da requisição.
+        """
         return self._make_request("GET", endpoint, params=params, use_cache=use_cache)
 
-    def post(self, endpoint: str, json_data: dict[str, Any] | None = None, use_cache: bool = False) -> APIResponse:
-        """POST request (sem cache por padrão)."""
+    def post(
+        self,
+        endpoint: str,
+        json_data: dict[str, Any] | None = None,
+        use_cache: bool = False,
+    ) -> APIResponse:
+        """POST request (sem cache por padrão).
+
+        Args:
+            endpoint: Endpoint da API.
+            json_data: Dados JSON para envio.
+            use_cache: Se deve usar cache (padrão False).
+
+        Returns:
+            APIResponse com resultado da requisição.
+        """
         return self._make_request("POST", endpoint, json_data=json_data, use_cache=use_cache)
 
     @abstractmethod
@@ -296,8 +332,19 @@ class APIClient(ABC):
         ...
 
 
-def streamlit_cache_data(ttl_seconds: int = 3600, show_spinner: str = "Carregando...") -> Callable[[Callable[..., T]], Callable[..., T]]:
-    """Decorator para cache nativo do Streamlit com configuração consistente."""
+def streamlit_cache_data(
+    ttl_seconds: int = 3600,
+    show_spinner: str = "Carregando...",
+) -> Callable[[Callable[..., T]], Callable[..., T]]:
+    """Decorator para cache nativo do Streamlit com configuração consistente.
+
+    Args:
+        ttl_seconds: Tempo de vida do cache em segundos (padrão 3600).
+        show_spinner: Mensagem exibida durante carregamento.
+
+    Returns:
+        Decorator que aplica st.cache_data à função.
+    """
     def decorator(func: Callable[..., T]) -> Callable[..., T]:
         @wraps(func)
         @st.cache_data(show_spinner=show_spinner, ttl=ttl_seconds)

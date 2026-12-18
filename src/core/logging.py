@@ -40,6 +40,7 @@ def setup_logging(level: str = "INFO", json_format: bool = True) -> None:
     """Configura logging global.
     
     Args:
+    ----
         level: Nível de log (DEBUG, INFO, WARNING, ERROR)
         json_format: Se True, usa JSON; se False, usa formato humano
 

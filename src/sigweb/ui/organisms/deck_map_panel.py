@@ -7,6 +7,7 @@ import base64
 import json
 import re
 from pathlib import Path
+from typing import Any
 
 import pyarrow as pa
 import streamlit as st
@@ -39,7 +40,7 @@ def _fallback_html() -> str:
     """
 
 
-def _serialize_arrow(df) -> str:
+def _serialize_arrow(df: Any) -> str:
     """Polars DataFrame → Arrow IPC base64."""
     table = pa.Table.from_pandas(df.to_pandas())
     sink = pa.BufferOutputStream()
@@ -49,16 +50,30 @@ def _serialize_arrow(df) -> str:
 
 
 def render_deck_gl_map(
-    twi_df,                    # Polars DataFrame
-    events_df=None,            # Polars DataFrame (opcional)
-    conf: dict = None,         # config do sidebar
-    highlight_point: dict = None,
+    twi_df: Any,                    # Polars DataFrame
+    events_df: Any | None = None,   # Polars DataFrame (opcional)
+    conf: dict | None = None,       # config do sidebar
+    highlight_point: dict | None = None,
     key: str = "asi_deck_gl",
     height: int = 600,
 ) -> dict:
     """Renderiza componente AsiMap React.
-    Retorna dict com last_object_clicked, bbox_selected, viewState.
+
+    Args:
+    ----
+        twi_df: DataFrame Polars com dados TWI.
+        events_df: DataFrame Polars opcional com eventos.
+        conf: Configuração do sidebar.
+        highlight_point: Ponto a ser destacado.
+        key: Chave única do componente Streamlit.
+        height: Altura do componente em pixels.
+
+    Returns:
+    -------
+        Dict com last_object_clicked, bbox_selected, viewState.
+
     """
+    _ = events_df  # unused - kept for API compatibility
     conf = conf or {}
 
     # Serializa dados TWI para Arrow IPC base64
@@ -99,7 +114,7 @@ def render_deck_gl_map(
     )
 
     # Renderiza componente
-    result = components.html(html, height=height, scrolling=False)
+    _ = components.html(html, height=height, scrolling=False)
 
     # Parse retorno (salvo no session_state pelo postMessage do React)
     return st.session_state.get(f"{key}_result", {

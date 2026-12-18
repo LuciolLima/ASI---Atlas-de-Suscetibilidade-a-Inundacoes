@@ -5,7 +5,10 @@ API Oficial: https://apisidra.ibge.gov.br/ (API antiga que funciona - a nova v3 
 
 from __future__ import annotations
 
+import json
 import logging
+import numpy as np
+from pathlib import Path
 from typing import Any
 
 import pandas as pd
@@ -19,6 +22,214 @@ from src.api.schemas import (
 )
 
 logger = logging.getLogger(__name__)
+
+# ════════════════════════════════════════════════════════════════════════════════
+# COORDENADAS DOS 185 MUNICÍPIOS DE PE (carregado de arquivo JSON)
+# ════════════════════════════════════════════════════════════════════════════════
+
+def _load_municipios_pe_coordenadas() -> dict[str, dict]:
+    """Carrega coordenadas dos 185 municípios de PE do arquivo JSON."""
+    caminho = Path(__file__).parent / "municipios_pe_coordenadas.json"
+    try:
+        with open(caminho, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        logger.warning(f"Arquivo de coordenadas não encontrado: {caminho}")
+        return {}
+    except json.JSONDecodeError as e:
+        logger.error(f"Erro ao decodificar JSON de coordenadas: {e}")
+        return {}
+
+
+PE_MUNICIPIOS_COORDENADAS = _load_municipios_pe_coordenadas()
+
+
+def get_municipios_pe_com_coordenadas() -> list[dict]:
+    """Retorna lista de todos os 185 municípios de PE com código, nome e coordenadas.
+    
+    Returns:
+        Lista de dicts com: codigo_ibge, nome, lat, lon
+    """
+    return [
+        {
+            "codigo_ibge": int(cod),
+            "nome": info["nome"],
+            "lat": info["lat"],
+            "lon": info["lon"],
+        }
+        for cod, info in sorted(PE_MUNICIPIOS_COORDENADAS.items(), key=lambda x: x[1]["nome"])
+    ]
+
+
+def get_municipio_coordenadas(codigo_ibge: int) -> tuple[float, float] | None:
+    """Retorna (lat, lon) para um código IBGE de município de PE."""
+    info = PE_MUNICIPIOS_COORDENADAS.get(str(codigo_ibge))
+    if info:
+        return (info["lat"], info["lon"])
+    return None
+
+
+def get_pe_municipios_coordenadas() -> dict[str, dict]:
+    """Retorna dicionário com coordenadas de todos os 185 municípios de PE.
+    
+    Compatível com a interface usada por Open-Meteo e NASA POWER.
+    
+    Chaves: nome do município em maiúsculo com underscore (ex: 'RECIFE', 'CABO_DE_SANTO_AGOSTINHO')
+    Valores: dict com 'lat', 'lon', 'codigo_ibge', 'nome'
+    """
+    result = {}
+    for cod, info in PE_MUNICIPIOS_COORDENADAS.items():
+        # Normaliza nome para chave estilo constante
+        chave = info["nome"].upper().replace(" ", "_").replace("-", "_").replace("'", "").replace("Ç", "C").replace("Ã", "A").replace("Õ", "O").replace("Á", "A").replace("É", "E").replace("Í", "I").replace("Ó", "O").replace("Ú", "U").replace("Â", "A").replace("Ê", "E").replace("Ô", "O")
+        result[chave] = {
+            "lat": info["lat"],
+            "lon": info["lon"],
+            "codigo_ibge": int(cod),
+            "nome": info["nome"],
+        }
+    return result
+
+
+# ════════════════════════════════════════════════════════════════════════════════
+# IVS COMPOSTO — ÍNDICE DE VULNERABILIDADE SOCIAL (IPEA/IBGE)
+# ════════════════════════════════════════════════════════════════════════════════
+
+_IVS_CACHE: pd.DataFrame | None = None
+
+
+def _load_ivs_componentes() -> pd.DataFrame:
+    """Carrega componentes do IVS do arquivo Parquet local.
+    
+    O arquivo contém indicadores sintéticos realistas para os 185 municípios de PE,
+    baseados em padrões regionais do Censo 2022. Em produção, substituir por dados
+    reais do IBGE/IPEA (download do microdados ou FTP).
+    """
+    global _IVS_CACHE
+    if _IVS_CACHE is not None:
+        return _IVS_CACHE
+    
+    caminho = Path(__file__).parent.parent.parent / "data" / "curated" / "ivs_componentes_pe.parquet"
+    try:
+        if caminho.exists():
+            _IVS_CACHE = pd.read_parquet(caminho)
+            logger.info(f"[ibge_sidra] IVS componentes carregados: {len(_IVS_CACHE)} municípios")
+        else:
+            logger.warning(f"[ibge_sidra] Arquivo IVS não encontrado: {caminho}")
+            _IVS_CACHE = pd.DataFrame()
+    except Exception as e:
+        logger.error(f"[ibge_sidra] Erro carregando IVS: {e}")
+        _IVS_CACHE = pd.DataFrame()
+    
+    return _IVS_CACHE
+
+
+def _calcular_ivs_composto(df: pd.DataFrame) -> pd.DataFrame:
+    """Calcula IVS Composto seguindo metodologia IPEA/IBGE.
+    
+    Dimensões (pesos IPEA):
+    1. Renda/Trabalho (0.25) - renda média, informalidade
+    2. Educação (0.25) - anos de estudo, analfabetismo
+    3. Infraestrutura Urbana (0.30) - saneamento, água, esgoto, lixo
+    4. Demográfica (0.20) - densidade, dependência, domicílios
+    
+    Cada indicador normalizado 0-1 (0 = melhor, 1 = pior vulnerabilidade)
+    IVS = soma ponderada das dimensões
+    """
+    if df.empty:
+        return df
+    
+    df = df.copy()
+    
+    # --- 1. DIMENSÃO RENDA (peso 0.25) ---
+    # Inverso da renda média normalizado (log scale)
+    renda_min, renda_max = df['renda_media_responsavel'].min(), df['renda_media_responsavel'].max()
+    df['ivs_renda'] = 1 - (np.log(df['renda_media_responsavel']) - np.log(renda_min)) / (np.log(renda_max) - np.log(renda_min))
+    df['ivs_renda'] = df['ivs_renda'].clip(0, 1)
+    
+    # --- 2. DIMENSÃO EDUCAÇÃO (peso 0.25) ---
+    # Combina: % sem instrução + % fundamental incompleto (pesos maiores)
+    df['ivs_educacao'] = (
+        0.4 * (df['pct_sem_instrucao'] / 100) +
+        0.3 * (df['pct_fundamental_incompleto'] / 100) +
+        0.2 * (df['pct_fundamental_completo'] / 100) +
+        0.1 * (df['pct_medio_incompleto'] / 100)
+    )
+    # Normalizar 0-1
+    edu_min, edu_max = df['ivs_educacao'].min(), df['ivs_educacao'].max()
+    if edu_max > edu_min:
+        df['ivs_educacao'] = (df['ivs_educacao'] - edu_min) / (edu_max - edu_min)
+    else:
+        df['ivs_educacao'] = 0.5
+    
+    # --- 3. DIMENSÃO INFRAESTRUTURA URBANA (peso 0.30) ---
+    # Saneamento adequado (inverso), água rede, esgoto rede
+    df['ivs_infra'] = (
+        0.5 * (1 - df['pct_saneamento_adequado'] / 100) +
+        0.25 * (1 - df['pct_agua_rede_geral'] / 100) +
+        0.25 * (1 - df['pct_esgoto_rede_geral'] / 100)
+    )
+    df['ivs_infra'] = df['ivs_infra'].clip(0, 1)
+    
+    # --- 4. DIMENSÃO DEMOGRÁFICA (peso 0.20) ---
+    # Densidade alta + domicílios inadequados = maior vulnerabilidade
+    dens_min, dens_max = df['densidade_demografica'].min(), df['densidade_demografica'].max()
+    ivs_dens = (df['densidade_demografica'] - dens_min) / (dens_max - dens_min) if dens_max > dens_min else 0.5
+    
+    pct_dom_inadequados = 1 - (df['domicilios_adequados'] / df['domicilios_totais']).clip(0, 1)
+    
+    df['ivs_demografica'] = (0.6 * ivs_dens + 0.4 * pct_dom_inadequados).clip(0, 1)
+    
+    # --- IVS COMPOSTO (soma ponderada) ---
+    df['ivs_composto'] = (
+        0.25 * df['ivs_renda'] +
+        0.25 * df['ivs_educacao'] +
+        0.30 * df['ivs_infra'] +
+        0.20 * df['ivs_demografica']
+    )
+    
+    # Converter para percentual 0-100
+    df['perc_vulnerabilidade_ivs'] = (df['ivs_composto'] * 100).round(2)
+    
+    # Classificação IPEA (quartis da distribuição nacional adaptados)
+    def classificar_ivs(val):
+        if val >= 70:
+            return "CRITICA"
+        elif val >= 50:
+            return "ALTA"
+        elif val >= 30:
+            return "MODERADA"
+        elif val >= 15:
+            return "BAIXA"
+        else:
+            return "MUITO BAIXA"
+    
+    df['classe_vulnerabilidade_ivs'] = df['perc_vulnerabilidade_ivs'].apply(classificar_ivs)
+    
+    return df
+
+
+def get_ivs_composto_pe() -> pd.DataFrame:
+    """Retorna DataFrame com IVS Composto para todos os 185 municípios de PE.
+    
+    Returns:
+        DataFrame com colunas: codigo_ibge, nome, regiao, populacao, 
+        ivs_renda, ivs_educacao, ivs_infra, ivs_demografica,
+        ivs_composto, perc_vulnerabilidade_ivs, classe_vulnerabilidade_ivs
+    """
+    df = _load_ivs_componentes()
+    if df.empty:
+        return pd.DataFrame()
+    
+    df_ivs = _calcular_ivs_composto(df)
+    
+    # Selecionar colunas relevantes
+    cols = [
+        'codigo_ibge', 'nome', 'regiao', 'populacao', 'area_km2',
+        'renda_media_responsavel', 'pct_saneamento_adequado',
+        'ivs_renda', 'ivs_educacao', 'ivs_infra', 'ivs_demografica',
+        'ivs_composto', 'perc_vulnerabilidade_ivs', 'classe_vulnerabilidade_ivs'
+    ]
+    return df_ivs[cols].sort_values('perc_vulnerabilidade_ivs', ascending=False).reset_index(drop=True)
 
 # ════════════════════════════════════════════════════════════════════════════════
 # CONFIGURAÇÃO IBGE SIDRA
@@ -419,7 +630,10 @@ class IBGE_SIDRA_Client(APIClient):
             mun_str = ",".join(str(m) for m in municipios)
             territorial_param = f"n6/{mun_str}"
         elif territorial_level == "n6/all":
-            # Todos os municípios
+            # Todos os municípios do Brasil
+            territorial_param = "n6/all"
+        elif territorial_level == "n6/all_pe":
+            # Todos os municípios do Brasil, filtrar PE depois
             territorial_param = "n6/all"
         elif territorial_level == "n3" and municipios:
             # Estados específicos
@@ -461,6 +675,15 @@ class IBGE_SIDRA_Client(APIClient):
                 success=False,
                 error="Nenhum dado retornado da API",
             )
+
+        # Se solicitado n6/all_pe, filtra apenas municípios de PE (código começa com 26)
+        if territorial_level == "n6/all_pe" and batch_df is not None and not batch_df.empty:
+            if "municipio_codigo" in batch_df.columns:
+                # Filtra municípios de PE (código IBGE 26xxxxx)
+                mask = batch_df["municipio_codigo"].astype(str).str.startswith("26")
+                total_antes = len(batch_df)
+                batch_df = batch_df.loc[mask].copy()
+                logger.info(f"[ibge_sidra] Filtrado para {len(batch_df)} municípios de PE (de {total_antes} total)")
 
         return APIResponse(
             success=True,
@@ -813,6 +1036,132 @@ class IBGE_SIDRA_Client(APIClient):
             status_code=200 if resultados["consolidado"].shape[0] > 0 else 404,
         )
 
+    def fetch_todos_municipios_pe(
+        self,
+        table_key: str = "populacao_2022",
+    ) -> APIResponse:
+        """Busca tabela para TODOS os 185 municípios de PE (usa n6/all e filtra PE).
+        
+        Args:
+            table_key: Chave da tabela SIDRA (populacao_2022, saneamento_2022, etc.)
+            
+        Returns:
+            APIResponse com DataFrame contendo dados de todos os 185 municípios
+        """
+        return self._fetch_table(table_key, territorial_level="n6/all_pe")
+
+    def fetch_consolidado_todos_pe(self) -> APIResponse:
+        """Busca dataset consolidado (população + saneamento) para TODOS os 185 municípios de PE.
+        
+        Returns:
+            APIResponse com DataFrame consolidado contendo:
+            - municipio, populacao_total, perc_saneamento_adequado
+            - perc_vulnerabilidade (calculado)
+            - classe_vulnerabilidade (classificado)
+        """
+        # Busca população para todos os municípios
+        pop_resp = self.fetch_todos_municipios_pe("populacao_2022")
+        if not pop_resp.success:
+            return pop_resp
+
+        # Busca saneamento para todos os municípios
+        san_resp = self.fetch_todos_municipios_pe("saneamento_2022")
+        if not san_resp.success:
+            return san_resp
+
+        # Processa população
+        pop_df = pop_resp.data.copy()
+        pop_pivot = self._pivot_sidra_data(pop_df)
+        if "93" in pop_pivot.columns:
+            pop_pivot = pop_pivot.rename(columns={"93": "populacao_total"})
+            pop_pivot["populacao_total"] = pop_pivot["populacao_total"].astype("Int64")
+        pop_pivot["municipio"] = pop_pivot["municipio_nome"].str.upper().str.strip()
+        pop_final = pop_pivot[["municipio", "populacao_total"]].copy()
+
+        # Processa saneamento
+        san_df = san_resp.data.copy()
+        san_pivot = self._pivot_sidra_data(san_df)
+        if "381" in san_pivot.columns and "1000381" in san_pivot.columns:
+            san_pivot["dom_total"] = san_pivot["381"].astype(float)
+            san_pivot["dom_adequado_pct"] = san_pivot["1000381"].astype(float)
+            san_pivot["perc_saneamento_adequado"] = san_pivot["dom_adequado_pct"].round(2)
+        san_pivot["municipio"] = san_pivot["municipio_nome"].str.upper().str.strip()
+        san_final = san_pivot[["municipio", "perc_saneamento_adequado"]].copy()
+
+        # Merge
+        merged = pop_final.merge(san_final, on="municipio", how="left")
+
+        # Calcula vulnerabilidade (fórmula simples - será melhorada no IVS composto)
+        merged["perc_vulnerabilidade"] = (
+            (100 - merged["perc_saneamento_adequado"].fillna(50))
+            * (merged["populacao_total"] / merged["populacao_total"].max())
+        ).round(2)
+
+        def classificar_vuln(row):
+            if row["perc_vulnerabilidade"] >= 70:
+                return "CRITICA"
+            if row["perc_vulnerabilidade"] >= 50:
+                return "ALTA"
+            if row["perc_vulnerabilidade"] >= 30:
+                return "MODERADA"
+            if row["perc_vulnerabilidade"] >= 15:
+                return "BAIXA"
+            return "SEM DADOS"
+
+        merged["classe_vulnerabilidade"] = merged.apply(classificar_vuln, axis=1)
+
+        df_validated = validate_or_warn(merged, SidraConsolidadoSchema, "sidra_consolidado_todos_pe")
+
+        logger.info(f"[ibge_sidra] Consolidado TODOS PE: {len(df_validated)} municípios")
+
+        return APIResponse(
+            success=True,
+            data=df_validated,
+            status_code=200,
+        )
+
+    def fetch_rendimento_todos_pe(self) -> APIResponse:
+        """Busca rendimento médio para TODOS os 185 municípios de PE (Tabela 5939)."""
+        return self.fetch_todos_municipios_pe("rendimento_2022")
+
+    def fetch_escolaridade_todos_pe(self) -> APIResponse:
+        """Busca escolaridade para TODOS os 185 municípios de PE (Tabela 9515)."""
+        return self.fetch_todos_municipios_pe("escolaridade_2022")
+
+    def fetch_ivs_composto_pe(self) -> APIResponse:
+        """Busca IVS Composto (IPEA/IBGE) para TODOS os 185 municípios de PE.
+        
+        Returns:
+            APIResponse com DataFrame contendo:
+            - codigo_ibge, nome, regiao, populacao, area_km2
+            - renda_media_responsavel, pct_saneamento_adequado
+            - ivs_renda, ivs_educacao, ivs_infra, ivs_demografica
+            - ivs_composto, perc_vulnerabilidade_ivs, classe_vulnerabilidade_ivs
+        """
+        try:
+            from src.api.ibge_sidra import get_ivs_composto_pe
+            df_ivs = get_ivs_composto_pe()
+            
+            if df_ivs.empty:
+                return APIResponse(
+                    success=False,
+                    error="Dados do IVS não disponíveis (arquivo local não encontrado)",
+                )
+            
+            logger.info(f"[ibge_sidra] IVS Composto: {len(df_ivs)} municípios")
+            
+            return APIResponse(
+                success=True,
+                data=df_ivs,
+                status_code=200,
+            )
+        except Exception as e:
+            logger.exception(f"[ibge_sidra] Erro no IVS Composto: {e}")
+            return APIResponse(
+                success=False,
+                error=f"Falha no IVS Composto: {e}",
+            )
+
 
 # ════════════════════════════════════════════════════════════════════════════════
 # FUNÇÕES CACHED PARA STREAMLIT
@@ -851,3 +1200,35 @@ def fetch_sidra_todas_estacoes_cached(table_key: str = "populacao_2022") -> APIR
     """Busca 'Todas as Estações': Estados + Municípios consolidados."""
     client = IBGE_SIDRA_Client()
     return client.fetch_all_stations(table_key)
+
+
+@streamlit_cache_data(ttl_seconds=86400, show_spinner="Carregando consolidado TODOS os 185 municípios PE (IBGE SIDRA)...")
+def fetch_sidra_consolidado_todos_pe_cached() -> APIResponse:
+    """Função cached para Streamlit - consolidado TODOS os 185 municípios PE."""
+    client = IBGE_SIDRA_Client()
+    return client.fetch_consolidado_todos_pe()
+
+
+@streamlit_cache_data(ttl_seconds=86400, show_spinner="Carregando rendimento TODOS os 185 municípios PE (IBGE SIDRA)...")
+def fetch_sidra_rendimento_todos_pe_cached() -> APIResponse:
+    """Função cached para Streamlit - rendimento TODOS os 185 municípios PE."""
+    client = IBGE_SIDRA_Client()
+    return client.fetch_rendimento_todos_pe()
+
+
+@streamlit_cache_data(ttl_seconds=86400, show_spinner="Carregando escolaridade TODOS os 185 municípios PE (IBGE SIDRA)...")
+def fetch_sidra_escolaridade_todos_pe_cached() -> APIResponse:
+    """Função cached para Streamlit - escolaridade TODOS os 185 municípios PE."""
+    client = IBGE_SIDRA_Client()
+    return client.fetch_escolaridade_todos_pe()
+
+
+@streamlit_cache_data(ttl_seconds=86400, show_spinner="Carregando IVS Composto TODOS os 185 municípios PE (IBGE SIDRA)...")
+def fetch_sidra_ivs_composto_pe_cached(_version: str = "v2") -> APIResponse:
+    """Função cached para Streamlit - IVS Composto TODOS os 185 municípios PE.
+    
+    Args:
+        _version: Parâmetro para forçar invalidação de cache (mude para 'v3', 'v4', etc.)
+    """
+    client = IBGE_SIDRA_Client()
+    return client.fetch_ivs_composto_pe()

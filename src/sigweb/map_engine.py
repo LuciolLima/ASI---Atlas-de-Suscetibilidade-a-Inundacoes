@@ -21,6 +21,7 @@ def _carto_tile_url(style: str) -> str:
     """Retorna URL do tile CARTO com API key (raster tiles).
     
     Args:
+    ----
         style: 'light' (claro), 'dark' (escuro), 'voyager' (híbrido)
 
     """

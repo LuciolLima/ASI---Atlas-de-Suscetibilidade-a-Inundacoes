@@ -48,7 +48,8 @@ class SelectionState:
     def update(self, **kwargs: Any) -> bool:
         """Atualiza estado se não for debounce/loop.
 
-        Returns:
+        Returns
+        -------
             bool: True se estado mudou, False se ignorado (debounce)
 
         """

@@ -21,10 +21,12 @@ def base_layout(
     """Layout base com header, sidebar e main area.
 
     Args:
+    ----
         title: Título da aplicação
         sidebar_collapsible: Se a sidebar pode ser colapsada
 
     Yields:
+    ------
         dict com referências para áreas: header, sidebar, main
 
     """
@@ -120,10 +122,12 @@ def analytics_layout(
     """Layout dashboard analytics — CSS Grid auto-fit responsivo.
 
     Args:
+    ----
         cols: Número máximo de colunas
         min_card_width: Largura mínima de cada card (CSS Grid minmax)
 
     Yields:
+    ------
         dict com 'grid' (container) e helpers para adicionar cards
 
     """

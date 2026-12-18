@@ -1,0 +1,1112 @@
+{
+  "2600054": {
+    "nome": "Abreu e Lima",
+    "lat": -7.900719,
+    "lon": -34.898389,
+    "codigo_ibge": 2600054
+  },
+  "2600104": {
+    "nome": "Afogados da Ingazeira",
+    "lat": -7.7481283,
+    "lon": -37.6346614,
+    "codigo_ibge": 2600104
+  },
+  "2600203": {
+    "nome": "Afrânio",
+    "lat": -8.5198919,
+    "lon": -41.0070197,
+    "codigo_ibge": 2600203
+  },
+  "2600302": {
+    "nome": "Agrestina",
+    "lat": -8.4558021,
+    "lon": -35.9442663,
+    "codigo_ibge": 2600302
+  },
+  "2600401": {
+    "nome": "Água Preta",
+    "lat": -8.7079109,
+    "lon": -35.5198586,
+    "codigo_ibge": 2600401
+  },
+  "2600500": {
+    "nome": "Águas Belas",
+    "lat": -9.1113156,
+    "lon": -37.1225218,
+    "codigo_ibge": 2600500
+  },
+  "2600609": {
+    "nome": "Alagoinha",
+    "lat": -8.4663372,
+    "lon": -36.7748832,
+    "codigo_ibge": 2600609
+  },
+  "2600708": {
+    "nome": "Aliança",
+    "lat": -7.6026425,
+    "lon": -35.2263514,
+    "codigo_ibge": 2600708
+  },
+  "2600807": {
+    "nome": "Altinho",
+    "lat": -8.4904095,
+    "lon": -36.0607494,
+    "codigo_ibge": 2600807
+  },
+  "2600906": {
+    "nome": "Amaraji",
+    "lat": -8.373925,
+    "lon": -35.4536527,
+    "codigo_ibge": 2600906
+  },
+  "2601003": {
+    "nome": "Angelim",
+    "lat": -8.8902038,
+    "lon": -36.2872987,
+    "codigo_ibge": 2601003
+  },
+  "2601052": {
+    "nome": "Araçoiaba",
+    "lat": -7.7856903,
+    "lon": -35.0898881,
+    "codigo_ibge": 2601052
+  },
+  "2601102": {
+    "nome": "Araripina",
+    "lat": -7.5768582,
+    "lon": -40.5038509,
+    "codigo_ibge": 2601102
+  },
+  "2601201": {
+    "nome": "Arcoverde",
+    "lat": -8.4208643,
+    "lon": -37.0547808,
+    "codigo_ibge": 2601201
+  },
+  "2601300": {
+    "nome": "Barra de Guabiraba",
+    "lat": -8.4173522,
+    "lon": -35.6626669,
+    "codigo_ibge": 2601300
+  },
+  "2601409": {
+    "nome": "Barreiros",
+    "lat": -8.8159644,
+    "lon": -35.1831905,
+    "codigo_ibge": 2601409
+  },
+  "2601508": {
+    "nome": "Belém de Maria",
+    "lat": -8.6242497,
+    "lon": -35.8388934,
+    "codigo_ibge": 2601508
+  },
+  "2601607": {
+    "nome": "Belém do São Francisco",
+    "lat": -8.7517707,
+    "lon": -38.9625715,
+    "codigo_ibge": 2601607
+  },
+  "2601706": {
+    "nome": "Belo Jardim",
+    "lat": -8.3338293,
+    "lon": -36.4176419,
+    "codigo_ibge": 2601706
+  },
+  "2601805": {
+    "nome": "Betânia",
+    "lat": -8.2742779,
+    "lon": -38.0351767,
+    "codigo_ibge": 2601805
+  },
+  "2601904": {
+    "nome": "Bezerros",
+    "lat": -8.2372132,
+    "lon": -35.7558262,
+    "codigo_ibge": 2601904
+  },
+  "2602001": {
+    "nome": "Bodocó",
+    "lat": -7.777592,
+    "lon": -39.933797,
+    "codigo_ibge": 2602001
+  },
+  "2602100": {
+    "nome": "Bom Conselho",
+    "lat": -9.169191,
+    "lon": -36.685683,
+    "codigo_ibge": 2602100
+  },
+  "2602209": {
+    "nome": "Bom Jardim",
+    "lat": -7.7962749,
+    "lon": -35.5871139,
+    "codigo_ibge": 2602209
+  },
+  "2602308": {
+    "nome": "Bonito",
+    "lat": -8.4721161,
+    "lon": -35.7314591,
+    "codigo_ibge": 2602308
+  },
+  "2602407": {
+    "nome": "Brejão",
+    "lat": -9.029146,
+    "lon": -36.566034,
+    "codigo_ibge": 2602407
+  },
+  "2602506": {
+    "nome": "Brejinho",
+    "lat": -7.3491144,
+    "lon": -37.2871181,
+    "codigo_ibge": 2602506
+  },
+  "2602605": {
+    "nome": "Brejo da Madre de Deus",
+    "lat": -8.1409718,
+    "lon": -36.3712527,
+    "codigo_ibge": 2602605
+  },
+  "2602704": {
+    "nome": "Buenos Aires",
+    "lat": -7.7218931,
+    "lon": -35.326587,
+    "codigo_ibge": 2602704
+  },
+  "2602803": {
+    "nome": "Buíque",
+    "lat": -8.6239732,
+    "lon": -37.157296,
+    "codigo_ibge": 2602803
+  },
+  "2602902": {
+    "nome": "Cabo de Santo Agostinho",
+    "lat": -8.2838945,
+    "lon": -35.0320984,
+    "codigo_ibge": 2602902
+  },
+  "2603009": {
+    "nome": "Cabrobó",
+    "lat": -8.5083701,
+    "lon": -39.3106961,
+    "codigo_ibge": 2603009
+  },
+  "2603108": {
+    "nome": "Cachoeirinha",
+    "lat": -8.4906364,
+    "lon": -36.2338963,
+    "codigo_ibge": 2603108
+  },
+  "2603207": {
+    "nome": "Caetés",
+    "lat": -8.7728788,
+    "lon": -36.6255835,
+    "codigo_ibge": 2603207
+  },
+  "2603306": {
+    "nome": "Calçado",
+    "lat": -8.7413446,
+    "lon": -36.3351787,
+    "codigo_ibge": 2603306
+  },
+  "2603405": {
+    "nome": "Calumbi",
+    "lat": -7.9398592,
+    "lon": -38.1526788,
+    "codigo_ibge": 2603405
+  },
+  "2603454": {
+    "nome": "Camaragibe",
+    "lat": -8.0213832,
+    "lon": -34.9810768,
+    "codigo_ibge": 2603454
+  },
+  "2603504": {
+    "nome": "Camocim de São Félix",
+    "lat": -8.3616757,
+    "lon": -35.7638903,
+    "codigo_ibge": 2603504
+  },
+  "2603603": {
+    "nome": "Camutanga",
+    "lat": -7.4092965,
+    "lon": -35.2738166,
+    "codigo_ibge": 2603603
+  },
+  "2603702": {
+    "nome": "Canhotinho",
+    "lat": -8.876519,
+    "lon": -36.197935,
+    "codigo_ibge": 2603702
+  },
+  "2603801": {
+    "nome": "Capoeiras",
+    "lat": -8.7386788,
+    "lon": -36.6268109,
+    "codigo_ibge": 2603801
+  },
+  "2603900": {
+    "nome": "Carnaíba",
+    "lat": -7.805964,
+    "lon": -37.7947314,
+    "codigo_ibge": 2603900
+  },
+  "2603926": {
+    "nome": "Carnaubeira da Penha",
+    "lat": -8.3192809,
+    "lon": -38.7435891,
+    "codigo_ibge": 2603926
+  },
+  "2604007": {
+    "nome": "Carpina",
+    "lat": -7.8459105,
+    "lon": -35.2538861,
+    "codigo_ibge": 2604007
+  },
+  "2604106": {
+    "nome": "Caruaru",
+    "lat": -8.2829702,
+    "lon": -35.9722852,
+    "codigo_ibge": 2604106
+  },
+  "2604155": {
+    "nome": "Casinhas",
+    "lat": -7.744698,
+    "lon": -35.7250923,
+    "codigo_ibge": 2604155
+  },
+  "2604205": {
+    "nome": "Catende",
+    "lat": -8.6900588,
+    "lon": -35.7484708,
+    "codigo_ibge": 2604205
+  },
+  "2604304": {
+    "nome": "Cedro",
+    "lat": -7.7186318,
+    "lon": -39.2363385,
+    "codigo_ibge": 2604304
+  },
+  "2604403": {
+    "nome": "Chã de Alegria",
+    "lat": -7.9959409,
+    "lon": -35.2134636,
+    "codigo_ibge": 2604403
+  },
+  "2604502": {
+    "nome": "Chã Grande",
+    "lat": -8.238271,
+    "lon": -35.457148,
+    "codigo_ibge": 2604502
+  },
+  "2604601": {
+    "nome": "Condado",
+    "lat": -7.587868,
+    "lon": -35.09994,
+    "codigo_ibge": 2604601
+  },
+  "2604700": {
+    "nome": "Correntes",
+    "lat": -9.1295585,
+    "lon": -36.3287438,
+    "codigo_ibge": 2604700
+  },
+  "2604809": {
+    "nome": "Cortês",
+    "lat": -8.4724921,
+    "lon": -35.5431197,
+    "codigo_ibge": 2604809
+  },
+  "2604908": {
+    "nome": "Cumaru",
+    "lat": -8.0064316,
+    "lon": -35.6993575,
+    "codigo_ibge": 2604908
+  },
+  "2605004": {
+    "nome": "Cupira",
+    "lat": -8.6053148,
+    "lon": -35.9530366,
+    "codigo_ibge": 2605004
+  },
+  "2605103": {
+    "nome": "Custódia",
+    "lat": -8.0860251,
+    "lon": -37.6400307,
+    "codigo_ibge": 2605103
+  },
+  "2605152": {
+    "nome": "Dormentes",
+    "lat": -8.441163,
+    "lon": -40.766168,
+    "codigo_ibge": 2605152
+  },
+  "2605202": {
+    "nome": "Escada",
+    "lat": -8.3623847,
+    "lon": -35.2366232,
+    "codigo_ibge": 2605202
+  },
+  "2605301": {
+    "nome": "Exu",
+    "lat": -7.515434,
+    "lon": -39.722015,
+    "codigo_ibge": 2605301
+  },
+  "2605400": {
+    "nome": "Feira Nova",
+    "lat": -7.9506495,
+    "lon": -35.3884502,
+    "codigo_ibge": 2605400
+  },
+  "2605459": {
+    "nome": "Fernando de Noronha",
+    "lat": -3.8537498,
+    "lon": -32.4198018,
+    "codigo_ibge": 2605459
+  },
+  "2605509": {
+    "nome": "Ferreiros",
+    "lat": -7.449667,
+    "lon": -35.2426004,
+    "codigo_ibge": 2605509
+  },
+  "2605608": {
+    "nome": "Flores",
+    "lat": -7.862025,
+    "lon": -37.9742806,
+    "codigo_ibge": 2605608
+  },
+  "2605707": {
+    "nome": "Floresta",
+    "lat": -8.5969798,
+    "lon": -38.5742878,
+    "codigo_ibge": 2605707
+  },
+  "2605806": {
+    "nome": "Frei Miguelinho",
+    "lat": -7.9433019,
+    "lon": -35.920939,
+    "codigo_ibge": 2605806
+  },
+  "2605905": {
+    "nome": "Gameleira",
+    "lat": -8.579803,
+    "lon": -35.384573,
+    "codigo_ibge": 2605905
+  },
+  "2606002": {
+    "nome": "Garanhuns",
+    "lat": -8.8905889,
+    "lon": -36.4930896,
+    "codigo_ibge": 2606002
+  },
+  "2606101": {
+    "nome": "Glória do Goitá",
+    "lat": -7.999959,
+    "lon": -35.2866116,
+    "codigo_ibge": 2606101
+  },
+  "2606200": {
+    "nome": "Goiana",
+    "lat": -7.560603,
+    "lon": -34.99591,
+    "codigo_ibge": 2606200
+  },
+  "2606309": {
+    "nome": "Granito",
+    "lat": -7.7148722,
+    "lon": -39.6160362,
+    "codigo_ibge": 2606309
+  },
+  "2606408": {
+    "nome": "Gravatá",
+    "lat": -8.1990371,
+    "lon": -35.5627006,
+    "codigo_ibge": 2606408
+  },
+  "2606507": {
+    "nome": "Iati",
+    "lat": -9.0426669,
+    "lon": -36.8466803,
+    "codigo_ibge": 2606507
+  },
+  "2606606": {
+    "nome": "Ibimirim",
+    "lat": -8.5379259,
+    "lon": -37.6941375,
+    "codigo_ibge": 2606606
+  },
+  "2606705": {
+    "nome": "Ibirajuba",
+    "lat": -8.5795521,
+    "lon": -36.178045,
+    "codigo_ibge": 2606705
+  },
+  "2606804": {
+    "nome": "Igarassu",
+    "lat": -7.8354423,
+    "lon": -34.9061125,
+    "codigo_ibge": 2606804
+  },
+  "2606903": {
+    "nome": "Iguaracy",
+    "lat": -7.8363415,
+    "lon": -37.5140407,
+    "codigo_ibge": 2606903
+  },
+  "2607000": {
+    "nome": "Inajá",
+    "lat": -8.9011209,
+    "lon": -37.8244194,
+    "codigo_ibge": 2607000
+  },
+  "2607109": {
+    "nome": "Ingazeira",
+    "lat": -7.6773108,
+    "lon": -37.4598895,
+    "codigo_ibge": 2607109
+  },
+  "2607208": {
+    "nome": "Ipojuca",
+    "lat": -8.3980773,
+    "lon": -35.0611068,
+    "codigo_ibge": 2607208
+  },
+  "2607307": {
+    "nome": "Ipubi",
+    "lat": -7.6535334,
+    "lon": -40.1494078,
+    "codigo_ibge": 2607307
+  },
+  "2607406": {
+    "nome": "Itacuruba",
+    "lat": -8.7267879,
+    "lon": -38.6868835,
+    "codigo_ibge": 2607406
+  },
+  "2607505": {
+    "nome": "Itaíba",
+    "lat": -8.94675,
+    "lon": -37.421188,
+    "codigo_ibge": 2607505
+  },
+  "2607604": {
+    "nome": "Ilha de Itamaracá",
+    "lat": -7.747664,
+    "lon": -34.830319,
+    "codigo_ibge": 2607604
+  },
+  "2607653": {
+    "nome": "Itambé",
+    "lat": -7.4108509,
+    "lon": -35.10967,
+    "codigo_ibge": 2607653
+  },
+  "2607703": {
+    "nome": "Itapetim",
+    "lat": -7.377426,
+    "lon": -37.1888025,
+    "codigo_ibge": 2607703
+  },
+  "2607752": {
+    "nome": "Itapissuma",
+    "lat": -7.767983,
+    "lon": -34.897136,
+    "codigo_ibge": 2607752
+  },
+  "2607802": {
+    "nome": "Itaquitinga",
+    "lat": -7.6643014,
+    "lon": -35.1022537,
+    "codigo_ibge": 2607802
+  },
+  "2607901": {
+    "nome": "Jaboatão dos Guararapes",
+    "lat": -8.1752476,
+    "lon": -34.9468716,
+    "codigo_ibge": 2607901
+  },
+  "2607950": {
+    "nome": "Jaqueira",
+    "lat": -8.7276422,
+    "lon": -35.7948925,
+    "codigo_ibge": 2607950
+  },
+  "2608008": {
+    "nome": "Jataúba",
+    "lat": -7.9860545,
+    "lon": -36.4980118,
+    "codigo_ibge": 2608008
+  },
+  "2608057": {
+    "nome": "Jatobá",
+    "lat": -9.1832353,
+    "lon": -38.2672047,
+    "codigo_ibge": 2608057
+  },
+  "2608107": {
+    "nome": "João Alfredo",
+    "lat": -7.8608755,
+    "lon": -35.591575,
+    "codigo_ibge": 2608107
+  },
+  "2608206": {
+    "nome": "Joaquim Nabuco",
+    "lat": -8.6233192,
+    "lon": -35.5264107,
+    "codigo_ibge": 2608206
+  },
+  "2608255": {
+    "nome": "Jucati",
+    "lat": -8.7065829,
+    "lon": -36.4870496,
+    "codigo_ibge": 2608255
+  },
+  "2608305": {
+    "nome": "Jupi",
+    "lat": -8.7114677,
+    "lon": -36.417448,
+    "codigo_ibge": 2608305
+  },
+  "2608404": {
+    "nome": "Jurema",
+    "lat": -8.7189103,
+    "lon": -36.137365,
+    "codigo_ibge": 2608404
+  },
+  "2608453": {
+    "nome": "Lagoa do Carro",
+    "lat": -7.843834,
+    "lon": -35.310783,
+    "codigo_ibge": 2608453
+  },
+  "2608503": {
+    "nome": "Lagoa de Itaenga",
+    "lat": -7.9335596,
+    "lon": -35.2919789,
+    "codigo_ibge": 2608503
+  },
+  "2608602": {
+    "nome": "Lagoa do Ouro",
+    "lat": -9.1247761,
+    "lon": -36.4592567,
+    "codigo_ibge": 2608602
+  },
+  "2608701": {
+    "nome": "Lagoa dos Gatos",
+    "lat": -8.6537614,
+    "lon": -35.9045124,
+    "codigo_ibge": 2608701
+  },
+  "2608750": {
+    "nome": "Lagoa Grande",
+    "lat": -8.8032596,
+    "lon": -40.2332057,
+    "codigo_ibge": 2608750
+  },
+  "2608800": {
+    "nome": "Lajedo",
+    "lat": -8.657914,
+    "lon": -36.329336,
+    "codigo_ibge": 2608800
+  },
+  "2608909": {
+    "nome": "Limoeiro",
+    "lat": -7.872599,
+    "lon": -35.440154,
+    "codigo_ibge": 2608909
+  },
+  "2609006": {
+    "nome": "Macaparana",
+    "lat": -7.5412256,
+    "lon": -35.4491025,
+    "codigo_ibge": 2609006
+  },
+  "2609105": {
+    "nome": "Machados",
+    "lat": -7.6876999,
+    "lon": -35.5126635,
+    "codigo_ibge": 2609105
+  },
+  "2609154": {
+    "nome": "Manari",
+    "lat": -8.9616166,
+    "lon": -37.624648,
+    "codigo_ibge": 2609154
+  },
+  "2609204": {
+    "nome": "Maraial",
+    "lat": -8.7823791,
+    "lon": -35.8113151,
+    "codigo_ibge": 2609204
+  },
+  "2609303": {
+    "nome": "Mirandiba",
+    "lat": -8.1202103,
+    "lon": -38.728459,
+    "codigo_ibge": 2609303
+  },
+  "2609402": {
+    "nome": "Moreno",
+    "lat": -8.108706,
+    "lon": -35.08354,
+    "codigo_ibge": 2609402
+  },
+  "2609501": {
+    "nome": "Nazaré da Mata",
+    "lat": -7.7452689,
+    "lon": -35.2286396,
+    "codigo_ibge": 2609501
+  },
+  "2609600": {
+    "nome": "Olinda",
+    "lat": -7.9986401,
+    "lon": -34.8459552,
+    "codigo_ibge": 2609600
+  },
+  "2609709": {
+    "nome": "Orobó",
+    "lat": -7.74562,
+    "lon": -35.6019195,
+    "codigo_ibge": 2609709
+  },
+  "2609808": {
+    "nome": "Orocó",
+    "lat": -8.6147578,
+    "lon": -39.6036988,
+    "codigo_ibge": 2609808
+  },
+  "2609907": {
+    "nome": "Ouricuri",
+    "lat": -7.884432,
+    "lon": -40.0833221,
+    "codigo_ibge": 2609907
+  },
+  "2610004": {
+    "nome": "Palmares",
+    "lat": -8.6841057,
+    "lon": -35.5890305,
+    "codigo_ibge": 2610004
+  },
+  "2610103": {
+    "nome": "Palmeirina",
+    "lat": -9.0030969,
+    "lon": -36.3254036,
+    "codigo_ibge": 2610103
+  },
+  "2610202": {
+    "nome": "Panelas",
+    "lat": -8.661211,
+    "lon": -36.012539,
+    "codigo_ibge": 2610202
+  },
+  "2610301": {
+    "nome": "Paranatama",
+    "lat": -8.9198099,
+    "lon": -36.6573512,
+    "codigo_ibge": 2610301
+  },
+  "2610400": {
+    "nome": "Parnamirim",
+    "lat": -8.0913471,
+    "lon": -39.5778505,
+    "codigo_ibge": 2610400
+  },
+  "2610509": {
+    "nome": "Passira",
+    "lat": -7.976317,
+    "lon": -35.5817327,
+    "codigo_ibge": 2610509
+  },
+  "2610608": {
+    "nome": "Paudalho",
+    "lat": -7.90287,
+    "lon": -35.171639,
+    "codigo_ibge": 2610608
+  },
+  "2610707": {
+    "nome": "Paulista",
+    "lat": -7.9340069,
+    "lon": -34.868407,
+    "codigo_ibge": 2610707
+  },
+  "2610806": {
+    "nome": "Pedra",
+    "lat": -8.4995589,
+    "lon": -36.944377,
+    "codigo_ibge": 2610806
+  },
+  "2610905": {
+    "nome": "Pesqueira",
+    "lat": -8.3574471,
+    "lon": -36.6968238,
+    "codigo_ibge": 2610905
+  },
+  "2611002": {
+    "nome": "Petrolândia",
+    "lat": -8.9701861,
+    "lon": -38.2213655,
+    "codigo_ibge": 2611002
+  },
+  "2611101": {
+    "nome": "Petrolina",
+    "lat": -9.3817334,
+    "lon": -40.4968875,
+    "codigo_ibge": 2611101
+  },
+  "2611200": {
+    "nome": "Poção",
+    "lat": -8.186709,
+    "lon": -36.7023901,
+    "codigo_ibge": 2611200
+  },
+  "2611309": {
+    "nome": "Pombos",
+    "lat": -8.1398585,
+    "lon": -35.396437,
+    "codigo_ibge": 2611309
+  },
+  "2611408": {
+    "nome": "Primavera",
+    "lat": -8.3308449,
+    "lon": -35.3523034,
+    "codigo_ibge": 2611408
+  },
+  "2611507": {
+    "nome": "Quipapá",
+    "lat": -8.8316899,
+    "lon": -36.0367006,
+    "codigo_ibge": 2611507
+  },
+  "2611533": {
+    "nome": "Quixaba",
+    "lat": -7.7185273,
+    "lon": -37.8484398,
+    "codigo_ibge": 2611533
+  },
+  "2611606": {
+    "nome": "Recife",
+    "lat": -8.0584933,
+    "lon": -34.8848193,
+    "codigo_ibge": 2611606
+  },
+  "2611705": {
+    "nome": "Riacho das Almas",
+    "lat": -8.1356327,
+    "lon": -35.8566421,
+    "codigo_ibge": 2611705
+  },
+  "2611804": {
+    "nome": "Ribeirão",
+    "lat": -8.5066761,
+    "lon": -35.3747339,
+    "codigo_ibge": 2611804
+  },
+  "2611903": {
+    "nome": "Rio Formoso",
+    "lat": -8.6606291,
+    "lon": -35.1550736,
+    "codigo_ibge": 2611903
+  },
+  "2612000": {
+    "nome": "Sairé",
+    "lat": -8.3277815,
+    "lon": -35.7094611,
+    "codigo_ibge": 2612000
+  },
+  "2612109": {
+    "nome": "Salgadinho",
+    "lat": -7.9403047,
+    "lon": -35.6343745,
+    "codigo_ibge": 2612109
+  },
+  "2612208": {
+    "nome": "Salgueiro",
+    "lat": -8.0726731,
+    "lon": -39.1269719,
+    "codigo_ibge": 2612208
+  },
+  "2612307": {
+    "nome": "Saloá",
+    "lat": -8.974964,
+    "lon": -36.6892298,
+    "codigo_ibge": 2612307
+  },
+  "2612406": {
+    "nome": "Sanharó",
+    "lat": -8.3628776,
+    "lon": -36.5573186,
+    "codigo_ibge": 2612406
+  },
+  "2612455": {
+    "nome": "Santa Cruz",
+    "lat": -8.238708,
+    "lon": -40.3329539,
+    "codigo_ibge": 2612455
+  },
+  "2612471": {
+    "nome": "Santa Cruz da Baixa Verde",
+    "lat": -7.8185452,
+    "lon": -38.1523506,
+    "codigo_ibge": 2612471
+  },
+  "2612505": {
+    "nome": "Santa Cruz do Capibaribe",
+    "lat": -7.948019,
+    "lon": -36.206092,
+    "codigo_ibge": 2612505
+  },
+  "2612554": {
+    "nome": "Santa Filomena",
+    "lat": -8.2128639,
+    "lon": -40.571966,
+    "codigo_ibge": 2612554
+  },
+  "2612604": {
+    "nome": "Santa Maria da Boa Vista",
+    "lat": -8.8001615,
+    "lon": -39.8271099,
+    "codigo_ibge": 2612604
+  },
+  "2612703": {
+    "nome": "Santa Maria do Cambucá",
+    "lat": -7.8328155,
+    "lon": -35.882795,
+    "codigo_ibge": 2612703
+  },
+  "2612802": {
+    "nome": "Santa Terezinha",
+    "lat": -7.37696,
+    "lon": -37.47875,
+    "codigo_ibge": 2612802
+  },
+  "2612901": {
+    "nome": "São Benedito do Sul",
+    "lat": -8.8107294,
+    "lon": -35.9334035,
+    "codigo_ibge": 2612901
+  },
+  "2613008": {
+    "nome": "São Bento do Una",
+    "lat": -8.5196562,
+    "lon": -36.4454372,
+    "codigo_ibge": 2613008
+  },
+  "2613107": {
+    "nome": "São Caitano",
+    "lat": -8.3304491,
+    "lon": -36.135359,
+    "codigo_ibge": 2613107
+  },
+  "2613206": {
+    "nome": "São João",
+    "lat": -8.875762,
+    "lon": -36.36532,
+    "codigo_ibge": 2613206
+  },
+  "2613305": {
+    "nome": "São Joaquim do Monte",
+    "lat": -8.4323653,
+    "lon": -35.8076179,
+    "codigo_ibge": 2613305
+  },
+  "2613404": {
+    "nome": "São José da Coroa Grande",
+    "lat": -8.889375,
+    "lon": -35.151461,
+    "codigo_ibge": 2613404
+  },
+  "2613503": {
+    "nome": "São José do Belmonte",
+    "lat": -7.8641261,
+    "lon": -38.7599545,
+    "codigo_ibge": 2613503
+  },
+  "2613602": {
+    "nome": "São José do Egito",
+    "lat": -7.4698369,
+    "lon": -37.2746135,
+    "codigo_ibge": 2613602
+  },
+  "2613701": {
+    "nome": "São Lourenço da Mata",
+    "lat": -7.9959607,
+    "lon": -35.039335,
+    "codigo_ibge": 2613701
+  },
+  "2613800": {
+    "nome": "São Vicente Férrer",
+    "lat": -7.589691,
+    "lon": -35.480844,
+    "codigo_ibge": 2613800
+  },
+  "2613909": {
+    "nome": "Serra Talhada",
+    "lat": -7.9867805,
+    "lon": -38.2920294,
+    "codigo_ibge": 2613909
+  },
+  "2614006": {
+    "nome": "Serrita",
+    "lat": -7.9476953,
+    "lon": -39.2957383,
+    "codigo_ibge": 2614006
+  },
+  "2614105": {
+    "nome": "Sertânia",
+    "lat": -8.068467,
+    "lon": -37.268393,
+    "codigo_ibge": 2614105
+  },
+  "2614204": {
+    "nome": "Sirinhaém",
+    "lat": -8.591935,
+    "lon": -35.1155161,
+    "codigo_ibge": 2614204
+  },
+  "2614303": {
+    "nome": "Moreilândia",
+    "lat": -7.6297226,
+    "lon": -39.5537361,
+    "codigo_ibge": 2614303
+  },
+  "2614402": {
+    "nome": "Solidão",
+    "lat": -7.6008705,
+    "lon": -37.6514396,
+    "codigo_ibge": 2614402
+  },
+  "2614501": {
+    "nome": "Surubim",
+    "lat": -7.8424353,
+    "lon": -35.7539722,
+    "codigo_ibge": 2614501
+  },
+  "2614600": {
+    "nome": "Tabira",
+    "lat": -7.583661,
+    "lon": -37.537735,
+    "codigo_ibge": 2614600
+  },
+  "2614709": {
+    "nome": "Tacaimbó",
+    "lat": -8.3173613,
+    "lon": -36.2915198,
+    "codigo_ibge": 2614709
+  },
+  "2614808": {
+    "nome": "Tacaratu",
+    "lat": -9.1051762,
+    "lon": -38.1499125,
+    "codigo_ibge": 2614808
+  },
+  "2614857": {
+    "nome": "Tamandaré",
+    "lat": -8.7500009,
+    "lon": -35.1045787,
+    "codigo_ibge": 2614857
+  },
+  "2615003": {
+    "nome": "Taquaritinga do Norte",
+    "lat": -7.9027766,
+    "lon": -36.0442227,
+    "codigo_ibge": 2615003
+  },
+  "2615102": {
+    "nome": "Terezinha",
+    "lat": -9.0560369,
+    "lon": -36.623375,
+    "codigo_ibge": 2615102
+  },
+  "2615201": {
+    "nome": "Terra Nova",
+    "lat": -8.151213,
+    "lon": -39.3855443,
+    "codigo_ibge": 2615201
+  },
+  "2615300": {
+    "nome": "Timbaúba",
+    "lat": -7.5118822,
+    "lon": -35.316076,
+    "codigo_ibge": 2615300
+  },
+  "2615409": {
+    "nome": "Toritama",
+    "lat": -8.0083743,
+    "lon": -36.058776,
+    "codigo_ibge": 2615409
+  },
+  "2615508": {
+    "nome": "Tracunhaém",
+    "lat": -7.8027253,
+    "lon": -35.238498,
+    "codigo_ibge": 2615508
+  },
+  "2615607": {
+    "nome": "Trindade",
+    "lat": -7.7033697,
+    "lon": -40.2971352,
+    "codigo_ibge": 2615607
+  },
+  "2615706": {
+    "nome": "Triunfo",
+    "lat": -7.8362959,
+    "lon": -38.1042617,
+    "codigo_ibge": 2615706
+  },
+  "2615805": {
+    "nome": "Tupanatinga",
+    "lat": -8.7542378,
+    "lon": -37.3398733,
+    "codigo_ibge": 2615805
+  },
+  "2615904": {
+    "nome": "Tuparetama",
+    "lat": -7.6010116,
+    "lon": -37.3114417,
+    "codigo_ibge": 2615904
+  },
+  "2616001": {
+    "nome": "Venturosa",
+    "lat": -8.5765199,
+    "lon": -36.876569,
+    "codigo_ibge": 2616001
+  },
+  "2616100": {
+    "nome": "Verdejante",
+    "lat": -7.9285675,
+    "lon": -38.9685473,
+    "codigo_ibge": 2616100
+  },
+  "2616183": {
+    "nome": "Vertente do Lério",
+    "lat": -7.7733359,
+    "lon": -35.8498482,
+    "codigo_ibge": 2616183
+  },
+  "2616209": {
+    "nome": "Vertentes",
+    "lat": -7.906103,
+    "lon": -35.9894975,
+    "codigo_ibge": 2616209
+  },
+  "2616308": {
+    "nome": "Vicência",
+    "lat": -7.6574422,
+    "lon": -35.3218464,
+    "codigo_ibge": 2616308
+  },
+  "2616407": {
+    "nome": "Vitória de Santo Antão",
+    "lat": -8.1209019,
+    "lon": -35.2944858,
+    "codigo_ibge": 2616407
+  },
+  "2616506": {
+    "nome": "Xexéu",
+    "lat": -8.8036743,
+    "lon": -35.6244442,
+    "codigo_ibge": 2616506
+  }
+}
